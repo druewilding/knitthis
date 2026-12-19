@@ -85,9 +85,6 @@ body {
 
 .pattern-tabs {
   margin-block-start: var(--klods-space-3);
-  /* klods' tab list scrolls sideways, which cuts off the active tab's
-     underline. Three tabs always fit, so it doesn't need to. */
-  overflow: visible;
 }
 
 .pattern-tabs .klods-tabs__tab {
