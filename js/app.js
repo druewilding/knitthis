@@ -144,7 +144,7 @@ async function renderPatternList() {
           progressHtml += `
                     <div class="klods-card__footer">
                         <span class="progress-text">${sizeName}: Step ${stepNum}</span>
-                        <button class="klods-button klods-button--primary resume-btn" data-file="${p.file}" data-size-index="${prog.sizeIndex}">Resume</button>
+                        <button type="button" class="klods-button klods-button--primary klods-button--sm resume-btn" data-file="${p.file}" data-size-index="${prog.sizeIndex}">Resume</button>
                     </div>
                 `;
         });
@@ -154,14 +154,14 @@ async function renderPatternList() {
       const description = p.metadata?.description || "Tap to view pattern";
 
       return `
-            <article class="klods-card pattern-card">
+            <article class="klods-card klods-card--clickable pattern-card">
                 <div class="pattern-card__header">
                     <h2 class="klods-card__title pattern-card__title">
-                        <button class="pattern-card__open" data-file="${p.file}">${p.metadata?.name || p.name}</button>
+                        <button type="button" class="klods-card__link" data-file="${p.file}">${p.metadata?.name || p.name}</button>
                     </h2>
                     ${skillBadge(p.metadata?.skillLevel)}
                 </div>
-                <p class="klods-muted pattern-card__description">${description}</p>
+                <p class="klods-muted klods-line-clamp-2 pattern-card__description">${description}</p>
                 ${progressHtml}
             </article>
         `;
@@ -169,7 +169,7 @@ async function renderPatternList() {
     .join("");
 
   // The card's title button, which covers the whole card, opens the pattern
-  container.querySelectorAll(".pattern-card__open").forEach((button) => {
+  container.querySelectorAll(".klods-card__link").forEach((button) => {
     button.addEventListener("click", () => loadPattern(button.dataset.file));
   });
 
@@ -232,7 +232,7 @@ function renderPatternInfo() {
 
   // Techniques list
   if (p.techniques && p.techniques.length > 0) {
-    html += "<h2>Techniques</h2><ul>";
+    html += '<h2 class="klods-eyebrow">Techniques</h2><ul>';
     p.techniques.forEach((t) => {
       html += `<li>${t}</li>`;
     });
@@ -240,11 +240,11 @@ function renderPatternInfo() {
   }
 
   if (p.notes) {
-    html += `<h2>Notes</h2><p>${p.notes}</p>`;
+    html += `<h2 class="klods-eyebrow">Notes</h2><p>${p.notes}</p>`;
   }
 
   if (p.materials) {
-    html += "<h2>Materials</h2><ul>";
+    html += '<h2 class="klods-eyebrow">Materials</h2><ul>';
     p.materials.forEach((m) => {
       if (typeof m === "string") {
         html += `<li>${m}</li>`;
@@ -256,11 +256,11 @@ function renderPatternInfo() {
   }
 
   if (p.gauge) {
-    html += `<h2>Gauge</h2><p>${p.gauge.stitches} sts × ${p.gauge.rows} rows = ${p.gauge.unit || "10cm"}</p>`;
+    html += `<h2 class="klods-eyebrow">Gauge</h2><p>${p.gauge.stitches} sts × ${p.gauge.rows} rows = ${p.gauge.unit || "10cm"}</p>`;
   }
 
   if (p.abbreviations) {
-    html += '<h2>Abbreviations</h2><dl class="klods-dl klods-dl--inline">';
+    html += '<h2 class="klods-eyebrow">Abbreviations</h2><dl class="klods-dl klods-dl--inline">';
     Object.entries(p.abbreviations).forEach(([abbr, meaning]) => {
       html += `<dt class="klods-dt">${abbr}</dt><dd class="klods-dd">${meaning}</dd>`;
     });
@@ -407,7 +407,7 @@ function startPattern() {
 // Reset step container to original structure
 function resetStepContainer() {
   document.getElementById("step-container").innerHTML = `
-        <div id="section-name"></div>
+        <div id="section-name" class="klods-eyebrow klods-eyebrow--accent"></div>
         <div id="step-counter" class="klods-muted"></div>
         <div id="step-content"></div>
     `;
@@ -430,7 +430,7 @@ let patternComplete = false;
 function formatText(text, { inline = false } = {}) {
   const html = escapeHtml(text)
     // Keep stitch names like ch-2 on one line
-    .replace(/\b([a-z]+-\d+)\b/gi, '<span class="nowrap">$1</span>')
+    .replace(/\b([a-z]+-\d+)\b/gi, '<span class="klods-nowrap">$1</span>')
     // Bold: **text** or __text__
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/__(.+?)__/g, "<strong>$1</strong>")
@@ -482,9 +482,9 @@ function renderStep() {
   document.getElementById("step-content").innerHTML = contentHtml;
 
   // Update progress bar
-  const progress = ((currentStepIndex + 1) / flattenedSteps.length) * 100;
-  document.getElementById("progress-fill").style.width = `${progress}%`;
-  document.getElementById("progress-bar").setAttribute("aria-valuenow", Math.round(progress));
+  const progressBar = document.getElementById("progress-bar");
+  progressBar.max = flattenedSteps.length;
+  progressBar.value = currentStepIndex + 1;
 
   // Update buttons
   document.getElementById("prev-btn").disabled = currentStepIndex === 0;
@@ -535,17 +535,17 @@ function renderOverview() {
         html += "</ol></div>";
       }
       currentSection = step.section;
-      html += `<div class="overview-section"><h2>${currentSection || "Instructions"}</h2><ol class="klods-list">`;
+      html += `<div class="overview-section"><h2 class="klods-eyebrow klods-eyebrow--accent">${currentSection || "Instructions"}</h2><ol class="klods-list klods-list--steps">`;
     }
 
     const isCompleted = completedSteps.has(index);
     const isCurrent = index === currentStepIndex;
-    const state = `${isCompleted ? " overview-item--done" : ""}${isCurrent ? " overview-item--current" : ""}`;
+    const state = `${isCompleted ? " klods-list__item--done" : ""}${isCurrent ? " klods-list__item--current" : ""}`;
     html += `
-            <li class="klods-list__item klods-list__item--link overview-item${state}">
-                <button class="klods-list__link overview-item__button" data-index="${index}"${isCurrent ? ' aria-current="step"' : ""}>
-                    <span class="klods-list__lead check" aria-hidden="true">${isCompleted ? "✓" : ""}</span>
-                    <span class="klods-list__content overview-item__text">${formatText(step.text, { inline: true })}</span>
+            <li class="klods-list__item klods-list__item--link${state}">
+                <button type="button" class="klods-list__link" data-index="${index}"${isCurrent ? ' aria-current="step"' : ""}>
+                    <span class="klods-list__content">${formatText(step.text, { inline: true })}</span>
+                    ${isCompleted ? '<span class="klods-sr-only"> (done)</span>' : ""}
                 </button>
             </li>
         `;
@@ -558,7 +558,7 @@ function renderOverview() {
   container.innerHTML = html;
 
   // Click to jump to step
-  container.querySelectorAll(".overview-item__button").forEach((item) => {
+  container.querySelectorAll(".klods-list__link").forEach((item) => {
     item.addEventListener("click", () => {
       currentStepIndex = parseInt(item.dataset.index);
       renderStep();

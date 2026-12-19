@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KnitThis</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/klods-css@2.3.0/dist/klods.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/klods-css@2.4.0/dist/klods.min.css" />
     <link rel="stylesheet" href="css/styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
   </head>
@@ -38,8 +38,12 @@
             </div>
           </div>
           <div id="pattern-actions" class="klods-stack klods-stack--gap-2">
-            <button id="start-pattern" class="klods-button klods-button--primary big-btn">Start Project</button>
-            <button id="reset-progress" class="klods-button klods-button--ghost reset-btn hidden">Reset</button>
+            <button id="start-pattern" class="klods-button klods-button--primary klods-button--lg">
+              Start Project
+            </button>
+            <button id="reset-progress" class="klods-button klods-button--ghost klods-button--danger hidden">
+              Reset
+            </button>
           </div>
         </div>
       </section>
@@ -51,25 +55,16 @@
             <button id="view-checklist" class="klods-button klods-button--ghost back-btn">← Overview</button>
             <div id="step-pattern-info" class="klods-muted header-info"></div>
           </nav>
-          <div
-            id="progress-bar"
-            role="progressbar"
-            aria-label="Progress"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow="0"
-          >
-            <div id="progress-fill"></div>
-          </div>
+          <progress id="progress-bar" class="klods-progress" aria-label="Progress" value="0"></progress>
         </header>
         <div id="step-container" aria-live="polite">
-          <div id="section-name"></div>
+          <div id="section-name" class="klods-eyebrow klods-eyebrow--accent"></div>
           <div id="step-counter" class="klods-muted"></div>
           <div id="step-content"></div>
         </div>
         <div id="step-nav">
-          <button id="prev-btn" class="klods-button big-btn">Previous</button>
-          <button id="next-btn" class="klods-button klods-button--primary big-btn">Next</button>
+          <button id="prev-btn" class="klods-button klods-button--lg">Previous</button>
+          <button id="next-btn" class="klods-button klods-button--primary klods-button--lg">Next</button>
         </div>
       </section>
 
