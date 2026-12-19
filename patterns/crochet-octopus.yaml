@@ -1,0 +1,62 @@
+name: Crochet Octopus
+description: A very cute little octopus plush with eight tentacles, from Tom Daley's Make-Along.
+notes: This is US terminology. The body is worked in a continuous spiral, so mark the first stitch of each round and move the marker up as you go.
+
+skillLevel: Easy
+
+techniques:
+  - Magic ring
+  - Single crochet
+  - Single crochet decrease
+  - Chain stitch
+  - Slip stitch
+
+materials:
+  - Made With Love The Plush One yarn
+  - 7 mm crochet hook
+  - Safety eyes, or yarn to embroider the eyes
+  - Toy stuffing
+  - Stitch markers
+  - Yarn needle
+  - Scissors
+
+abbreviations:
+  ch: chain
+  sc: single crochet
+  sc2tog: single crochet 2 together (a decrease)
+  sl st: slip stitch
+  st: stitch
+  sts: stitches
+  rnd: round
+  rep: repeat
+
+sizes:
+  - name: One size
+
+sections:
+  - name: Body
+    instructions:
+      - "**Rnd 1**|Make a magic ring|ch 1 (doesn't count as a st)|8 sc into the ring **[8 sts]**"
+      - Pull the ring tight and carry straight on into Rnd 2
+      - "**Rnd 2**|2 sc in each st around **[16 sts]**"
+      - "**Rnd 3**|sc in each st around **[16 sts]**"
+      - Mark the eye positions along the top of Rnd 3, 2–3 sts apart, with 2 extra markers
+      - "**Rnd 4**|sc in each st around **[16 sts]**"
+      - Fit the safety eyes, or embroider the eyes, between Rnds 3 and 4 at the markers. Secure them on the inside and take out the eye markers
+      - "**Rnd 5**|sc2tog 8 times **[8 sts]** -- *Tip: use invisible decreases for a neater finish*"
+
+  - name: Tentacles
+    instructions:
+      - repeat: 8
+        steps:
+          - "ch 4|sl st in the 2nd ch from the hook|sl st in each of the next 2 ch"
+          - Sl st through both loops of the next body st from Rnd 5
+      - You should have **8 tentacles**
+
+  - name: Finishing
+    instructions:
+      - Lightly stuff the body through the base
+      - Fasten off, leaving a 20 cm tail
+      - Thread the tail through all 8 sl st joins, keeping the tentacle chains free
+      - Pull gently to close the base
+      - Secure the tail, weave in the ends and arrange the tentacles
