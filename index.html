@@ -1,78 +1,91 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
     <title>KnitThis</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/klods-css@2/dist/klods.min.css" />
     <link rel="stylesheet" href="css/styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
   </head>
 
   <body>
-    <div id="app">
+    <main id="app">
       <!-- Pattern List View -->
-      <div id="pattern-list-view" class="view">
-        <header>
-          <h1>KnitThis</h1>
+      <section id="pattern-list-view" class="view">
+        <header class="view__header">
+          <h1 class="view__title">KnitThis</h1>
           <p class="subtitle">Knitting patterns, one step at a time</p>
         </header>
-        <div id="pattern-list"></div>
-      </div>
+        <div id="pattern-list" class="klods-stack klods-stack--gap-3"></div>
+      </section>
 
       <!-- Pattern Info View -->
-      <div id="pattern-info-view" class="view hidden">
-        <header>
-          <div class="step-header-row">
-            <button id="back-to-list" class="back-btn">← All Patterns</button>
-          </div>
-          <h1 id="pattern-title"></h1>
+      <section id="pattern-info-view" class="view hidden">
+        <header class="view__header">
+          <nav class="view__nav">
+            <button id="back-to-list" class="klods-button klods-button--ghost back-btn">← All Patterns</button>
+          </nav>
+          <h1 id="pattern-title" class="view__title"></h1>
         </header>
-        <div id="pattern-info"></div>
-        <div id="size-selector" class="hidden">
-          <label for="size-select">Select size:</label>
-          <select id="size-select"></select>
+        <div id="pattern-info" class="pattern-info"></div>
+        <!-- Choices for this project: the size, and room for more (like UK or US terms) -->
+        <div id="pattern-options" class="klods-card pattern-options">
+          <div id="size-selector" class="klods-field hidden">
+            <label class="klods-label" for="size-select">Size</label>
+            <div class="klods-select-wrapper">
+              <select id="size-select" class="klods-select"></select>
+            </div>
+          </div>
+          <div id="pattern-actions" class="klods-stack klods-stack--gap-2">
+            <button id="start-pattern" class="klods-button klods-button--primary big-btn">Start Project</button>
+            <button id="reset-progress" class="klods-button klods-button--ghost reset-btn hidden">Reset</button>
+          </div>
         </div>
-        <div id="pattern-actions">
-          <button id="start-pattern" class="primary-btn">Start Project</button>
-          <button id="reset-progress" class="secondary-btn hidden">Reset</button>
-        </div>
-      </div>
+      </section>
 
       <!-- Step View -->
-      <div id="step-view" class="view hidden">
-        <header>
-          <div class="step-header-row">
-            <button id="view-checklist" class="back-btn">← Overview</button>
+      <section id="step-view" class="view view--step hidden">
+        <header class="view__header">
+          <nav class="view__nav klods-spread">
+            <button id="view-checklist" class="klods-button klods-button--ghost back-btn">← Overview</button>
             <div id="step-pattern-info" class="header-info"></div>
-          </div>
-          <div id="progress-bar">
+          </nav>
+          <div
+            id="progress-bar"
+            role="progressbar"
+            aria-label="Progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
             <div id="progress-fill"></div>
           </div>
         </header>
-        <div id="step-container">
+        <div id="step-container" aria-live="polite">
           <div id="section-name"></div>
           <div id="step-counter"></div>
           <div id="step-content"></div>
         </div>
         <div id="step-nav">
-          <button id="prev-btn" class="nav-btn">Previous</button>
-          <button id="next-btn" class="nav-btn primary-btn">Next</button>
+          <button id="prev-btn" class="klods-button big-btn">Previous</button>
+          <button id="next-btn" class="klods-button klods-button--primary big-btn">Next</button>
         </div>
-      </div>
+      </section>
 
       <!-- Overview View -->
-      <div id="overview-view" class="view hidden">
-        <header>
-          <div class="step-header-row">
-            <button id="back-to-pattern-info" class="back-btn">← Summary</button>
-            <button id="back-to-step" class="back-btn">Continue →</button>
-          </div>
-          <h1 id="overview-title">Overview</h1>
+      <section id="overview-view" class="view hidden">
+        <header class="view__header">
+          <nav class="view__nav klods-spread">
+            <button id="back-to-pattern-info" class="klods-button klods-button--ghost back-btn">← Summary</button>
+            <button id="back-to-step" class="klods-button klods-button--ghost back-btn">Continue →</button>
+          </nav>
+          <h1 id="overview-title" class="view__title">Overview</h1>
           <p id="overview-subtitle" class="subtitle"></p>
         </header>
         <div id="overview-list"></div>
-      </div>
-    </div>
+      </section>
+    </main>
     <script src="js/app.js"></script>
   </body>
 </html>
