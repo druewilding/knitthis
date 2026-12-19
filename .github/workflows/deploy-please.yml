@@ -1,0 +1,40 @@
+name: Deploy please
+
+# Puts a release of KnitThis on GitHub Pages.
+#
+# Only releases go live: merging to main deploys nothing until release please
+# makes a release of it. A new release deploys itself. Run it by hand
+# (Actions → Deploy please → Run workflow) to deploy the latest release again,
+# name another one, e.g. v1.0.1, to roll back, or name main to deploy it
+# without a release.
+#
+# There's no build: it checks the code and puts the site's files on Pages.
+#
+# The steps are shared: https://github.com/druewilding/workflows
+
+on:
+  release:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      version:
+        type: string
+        description: Release to deploy, or main (leave empty for the latest release)
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy-please:
+    uses: druewilding/workflows/.github/workflows/deploy-please.yml@v1
+    with:
+      version: ${{ inputs.version }}
+      build: |
+        npm ci
+        npm run lint:check
+        mkdir _site
+        cp -R index.html css js patterns _site/
+      path: _site
