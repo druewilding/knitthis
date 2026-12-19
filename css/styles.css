@@ -76,20 +76,6 @@ body {
   font-weight: 500;
 }
 
-.big-btn {
-  padding-block: var(--klods-space-3);
-  font-size: var(--klods-font-size-lg);
-  border-radius: var(--klods-radius-md);
-}
-
-.reset-btn {
-  color: var(--klods-color-danger);
-}
-
-.reset-btn:hover {
-  background: color-mix(in srgb, var(--klods-color-danger) 10%, transparent);
-}
-
 .header-info {
   font-size: var(--klods-font-size-sm);
   text-align: end;
@@ -98,7 +84,6 @@ body {
 
 /* Pattern list */
 .pattern-card {
-  position: relative;
   background: var(--klods-color-bg);
   gap: var(--klods-space-2);
   padding: var(--klods-space-4);
@@ -109,12 +94,6 @@ body {
 
 .pattern-card:hover {
   border-color: transparent;
-  box-shadow: var(--klods-shadow-md);
-}
-
-.pattern-card:has(.pattern-card__open:focus-visible) {
-  outline: 2px solid var(--klods-color-accent);
-  outline-offset: 2px;
 }
 
 .pattern-card__header {
@@ -128,35 +107,8 @@ body {
   margin: 0;
 }
 
-/* The whole card opens the pattern */
-.pattern-card__open {
-  padding: 0;
-  font: inherit;
-  text-align: start;
-  color: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.pattern-card__open::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.pattern-card__open:focus-visible {
-  outline: none;
-}
-
 .pattern-card__description {
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .pattern-card .klods-badge {
@@ -175,14 +127,6 @@ body {
   font-weight: 500;
 }
 
-/* Above the card's own button */
-.resume-btn {
-  position: relative;
-  z-index: 1;
-  padding: var(--klods-space-1) var(--klods-space-3);
-  font-size: var(--klods-font-size-sm);
-}
-
 /* Pattern info */
 .pattern-info {
   display: flex;
@@ -192,10 +136,6 @@ body {
 
 .pattern-info h2 {
   margin: var(--klods-space-3) 0 0;
-  font-size: var(--klods-font-size-sm);
-  color: var(--klods-color-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .pattern-info p,
@@ -227,27 +167,8 @@ body {
   border: none;
 }
 
-/* Progress bar */
 #progress-bar {
-  height: 6px;
   margin-block-start: var(--klods-space-2);
-  background: var(--klods-color-surface-2);
-  border-radius: var(--klods-radius-pill);
-  overflow: hidden;
-}
-
-#progress-fill {
-  height: 100%;
-  width: 0%;
-  background: var(--klods-color-accent);
-  border-radius: inherit;
-  transition: width 0.3s ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #progress-fill {
-    transition: none;
-  }
 }
 
 /* Step view: the step in the middle, and the buttons at the bottom, in
@@ -267,11 +188,6 @@ body {
 
 #section-name {
   margin-block-end: var(--klods-space-2);
-  font-size: var(--klods-font-size-sm);
-  font-weight: 600;
-  color: var(--klods-color-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 #step-counter {
@@ -297,10 +213,6 @@ body {
 
 .repeat-indicator {
   margin-block-start: var(--klods-space-4);
-}
-
-.nowrap {
-  white-space: nowrap;
 }
 
 .step-divider {
@@ -345,53 +257,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--klods-space-2);
-}
-
-.overview-section h2 {
-  margin: 0;
-  font-size: var(--klods-font-size-sm);
-  color: var(--klods-color-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.overview-item__button {
-  align-items: flex-start;
-  font: inherit;
-  text-align: start;
-  background: none;
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-}
-
-.overview-item--current .overview-item__button {
-  background: color-mix(in srgb, var(--klods-color-accent) 8%, transparent);
-}
-
-.overview-item--done .overview-item__text {
-  color: var(--klods-color-muted);
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  font-size: var(--klods-font-size-sm);
-  border: 2px solid var(--klods-color-border);
-  border-radius: 50%;
-}
-
-.overview-item--current .check {
-  border-color: var(--klods-color-accent);
-}
-
-.overview-item--done .check {
-  color: var(--klods-color-success-fg);
-  background: var(--klods-color-success);
-  border-color: var(--klods-color-success);
 }
 
 @media (max-width: 30rem) {
