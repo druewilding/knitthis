@@ -20,14 +20,22 @@
         <div id="pattern-list" class="klods-stack klods-stack--gap-3"></div>
       </section>
 
+      <!-- The header for the three views inside a pattern, with a tab for each -->
+      <header id="pattern-header" class="view__header pattern-header hidden">
+        <nav class="view__nav">
+          <button id="back-to-list" class="klods-button klods-button--ghost back-btn">← All Patterns</button>
+        </nav>
+        <h1 id="pattern-title" class="view__title"></h1>
+        <p id="pattern-size" class="klods-muted subtitle"></p>
+        <nav class="klods-tabs__list pattern-tabs" aria-label="Pattern">
+          <button type="button" class="klods-tabs__tab" data-view="patternInfo">About</button>
+          <button type="button" class="klods-tabs__tab" data-view="overview">All Steps</button>
+          <button type="button" id="step-tab" class="klods-tabs__tab" data-view="step">Step 1</button>
+        </nav>
+      </header>
+
       <!-- Pattern Info View -->
       <section id="pattern-info-view" class="view hidden">
-        <header class="view__header">
-          <nav class="view__nav">
-            <button id="back-to-list" class="klods-button klods-button--ghost back-btn">← All Patterns</button>
-          </nav>
-          <h1 id="pattern-title" class="view__title"></h1>
-        </header>
         <div id="pattern-info" class="pattern-info"></div>
         <!-- Choices for this project: the size, and room for more (like UK or US terms) -->
         <div id="pattern-options" class="klods-card pattern-options">
@@ -50,13 +58,7 @@
 
       <!-- Step View -->
       <section id="step-view" class="view view--step hidden">
-        <header class="view__header">
-          <nav class="view__nav klods-spread">
-            <button id="view-checklist" class="klods-button klods-button--ghost back-btn">← Overview</button>
-            <div id="step-pattern-info" class="klods-muted header-info"></div>
-          </nav>
-          <progress id="progress-bar" class="klods-progress" aria-label="Progress" value="0"></progress>
-        </header>
+        <progress id="progress-bar" class="klods-progress" aria-label="Progress" value="0"></progress>
         <div id="step-container" aria-live="polite">
           <div id="section-name" class="klods-eyebrow klods-eyebrow--accent"></div>
           <div id="step-counter" class="klods-muted"></div>
@@ -68,19 +70,15 @@
         </div>
       </section>
 
-      <!-- Overview View -->
+      <!-- All Steps View -->
       <section id="overview-view" class="view hidden">
-        <header class="view__header">
-          <nav class="view__nav klods-spread">
-            <button id="back-to-pattern-info" class="klods-button klods-button--ghost back-btn">← Summary</button>
-            <button id="back-to-step" class="klods-button klods-button--ghost back-btn">Continue →</button>
-          </nav>
-          <h1 id="overview-title" class="view__title">Overview</h1>
-          <p id="overview-subtitle" class="klods-muted subtitle"></p>
-        </header>
         <div id="overview-list"></div>
       </section>
     </main>
+
+    <footer id="site-footer" class="site-footer">
+      <p class="klods-muted">Made by <a class="klods-link" href="https://www.druewilding.com/">Drue Wilding</a></p>
+    </footer>
     <script src="js/app.js"></script>
   </body>
 </html>
