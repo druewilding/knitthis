@@ -2,7 +2,6 @@
   "bootstrap-sha": "eb2042e66529a5c3d60a699d4b9422bb3667f0f2",
   "packages": {
     ".": {
-      "release-as": "1.0.0",
       "release-type": "node",
       "include-component-in-tag": false,
       "changelog-sections": [
