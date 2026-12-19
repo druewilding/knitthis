@@ -61,7 +61,6 @@ body {
 
 .subtitle {
   margin: 0;
-  color: var(--klods-color-muted);
 }
 
 .subtitle:empty {
@@ -93,7 +92,6 @@ body {
 
 .header-info {
   font-size: var(--klods-font-size-sm);
-  color: var(--klods-color-muted);
   text-align: end;
   line-height: var(--klods-line-height-tight);
 }
@@ -154,7 +152,6 @@ body {
 
 .pattern-card__description {
   margin: 0;
-  color: var(--klods-color-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -280,7 +277,6 @@ body {
 #step-counter {
   margin-block-end: var(--klods-space-5);
   font-size: var(--klods-font-size-sm);
-  color: var(--klods-color-muted);
 }
 
 #step-content {
@@ -336,7 +332,6 @@ body {
 
 .complete-message p {
   margin: 0;
-  color: var(--klods-color-muted);
 }
 
 /* Overview */

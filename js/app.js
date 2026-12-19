@@ -161,7 +161,7 @@ async function renderPatternList() {
                     </h2>
                     ${skillBadge(p.metadata?.skillLevel)}
                 </div>
-                <p class="pattern-card__description">${description}</p>
+                <p class="klods-muted pattern-card__description">${description}</p>
                 ${progressHtml}
             </article>
         `;
@@ -408,7 +408,7 @@ function startPattern() {
 function resetStepContainer() {
   document.getElementById("step-container").innerHTML = `
         <div id="section-name"></div>
-        <div id="step-counter"></div>
+        <div id="step-counter" class="klods-muted"></div>
         <div id="step-content"></div>
     `;
   // Reset next button text (handler is set once in DOMContentLoaded)
@@ -454,7 +454,7 @@ function renderStep() {
     document.getElementById("step-container").innerHTML = `
             <div class="complete-message">
                 <h2>🎉 Pattern Complete!</h2>
-                <p>Congratulations on finishing your project!</p>
+                <p class="klods-muted">Congratulations on finishing your project!</p>
             </div>
         `;
     document.getElementById("next-btn").textContent = "Done";
