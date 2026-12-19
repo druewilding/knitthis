@@ -33,14 +33,20 @@ knitthis/
 
 ```bash
 npm install
-npm start
+npm run dev
 ```
 
-Then open `http://localhost:3000` in your browser.
+Then open `http://localhost:7584` in your browser.
 
-### Deploying to GitHub Pages
+### Releasing and deploying
 
-Simply push to GitHub and enable GitHub Pages from the repository settings. The app is pure HTML/CSS/JS with no build step required.
+The app is pure HTML/CSS/JS with no build step required.
+
+- Run **Release please** by hand (Actions → Release please → Run workflow) to open a pull request with the next version and changelog.
+- Merging that pull request makes the release, which **Deploy please** puts on GitHub Pages.
+- Run Deploy please by hand to deploy a release again, roll back to an older one, or deploy `main` without a release.
+
+The workflows are shared: https://github.com/druewilding/workflows
 
 ## Pattern Format (YAML)
 

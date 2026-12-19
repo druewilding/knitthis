@@ -1,21 +1,22 @@
 {
   "name": "knitthis",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "description": "Easy to follow along knitting patterns",
   "license": "ISC",
   "author": "Drue Wilding",
   "type": "module",
   "scripts": {
+    "dev": "serve . -l 7584 --no-clipboard",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint --fix",
     "lint:check": "eslint",
-    "package:lint": "npx npm-package-json-lint .",
-    "start": "live-server --port=3000",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "package:lint": "npx npm-package-json-lint ."
   },
   "devDependencies": {
-    "eslint-config-plus-prettier": "4.2.4"
+    "eslint-config-plus-prettier": "6.0.1",
+    "serve": "14.2.8"
   },
+  "private": true,
   "prettier": "eslint-config-plus-prettier/prettier"
 }
