@@ -303,6 +303,10 @@ body {
   margin-block-start: var(--klods-space-4);
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .step-divider {
   width: 60%;
   margin: var(--klods-space-4) auto;

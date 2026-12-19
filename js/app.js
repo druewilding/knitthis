@@ -80,6 +80,10 @@ function showView(viewName) {
   window.scrollTo(0, 0);
 }
 
+function escapeHtml(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 // The skill level, as a klods badge, coloured from easiest to hardest
 const SKILL_BADGES = {
   beginner: "success",
@@ -90,10 +94,11 @@ const SKILL_BADGES = {
 };
 
 function skillBadge(skillLevel) {
-  if (!skillLevel) return "";
-  const variant = SKILL_BADGES[skillLevel.toLowerCase().trim()];
+  if (skillLevel === undefined || skillLevel === null || skillLevel === "") return "";
+  const level = String(skillLevel);
+  const variant = SKILL_BADGES[level.toLowerCase().trim()];
   const modifier = variant ? ` klods-badge--${variant}` : "";
-  return `<span class="klods-badge${modifier}">${skillLevel}</span>`;
+  return `<span class="klods-badge${modifier}">${escapeHtml(level)}</span>`;
 }
 
 // Cache for pattern metadata
@@ -420,12 +425,12 @@ function resetStepContainer() {
 let patternComplete = false;
 
 // Format text with markdown-style syntax
-function formatText(text) {
-  const html = text
-    // Escape HTML first
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
+// inline: for places that only take inline content (the overview's
+// buttons), where the -- separator becomes a dot instead of a line
+function formatText(text, { inline = false } = {}) {
+  const html = escapeHtml(text)
+    // Keep stitch names like ch-2 on one line
+    .replace(/\b([a-z]+-\d+)\b/gi, '<span class="nowrap">$1</span>')
     // Bold: **text** or __text__
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/__(.+?)__/g, "<strong>$1</strong>")
@@ -436,9 +441,7 @@ function formatText(text) {
     .replace(/\s*\|\s*/g, "<br>")
     .replace(/\\n/g, "<br>")
     // Horizontal separator: --
-    .replace(/\s*--\s*/g, '<hr class="step-divider">')
-    // Keep stitch names like ch-2 on one line, with a non-breaking hyphen
-    .replace(/([a-z])-(\d)/gi, "$1\u2011$2");
+    .replace(/\s*--\s*/g, inline ? " · " : '<hr class="step-divider">');
 
   return html;
 }
@@ -458,6 +461,8 @@ function renderStep() {
     return;
   }
 
+  // Coming back from the complete message, which replaced the step's parts
+  if (patternComplete) resetStepContainer();
   patternComplete = false;
   const step = flattenedSteps[currentStepIndex];
 
@@ -535,12 +540,12 @@ function renderOverview() {
 
     const isCompleted = completedSteps.has(index);
     const isCurrent = index === currentStepIndex;
-    const state = isCompleted ? " overview-item--done" : isCurrent ? " overview-item--current" : "";
+    const state = `${isCompleted ? " overview-item--done" : ""}${isCurrent ? " overview-item--current" : ""}`;
     html += `
             <li class="klods-list__item klods-list__item--link overview-item${state}">
                 <button class="klods-list__link overview-item__button" data-index="${index}"${isCurrent ? ' aria-current="step"' : ""}>
                     <span class="klods-list__lead check" aria-hidden="true">${isCompleted ? "✓" : ""}</span>
-                    <span class="klods-list__content overview-item__text">${formatText(step.text)}</span>
+                    <span class="klods-list__content overview-item__text">${formatText(step.text, { inline: true })}</span>
                 </button>
             </li>
         `;
@@ -595,7 +600,7 @@ async function init() {
     renderOverview();
     showView("overview");
     // Straight to where you are
-    document.querySelector(".overview-item--current")?.scrollIntoView({ block: "center" });
+    document.querySelector('#overview-list [aria-current="step"]')?.scrollIntoView({ block: "center" });
   });
   document.getElementById("back-to-step").addEventListener("click", () => showView("step"));
   document.getElementById("start-pattern").addEventListener("click", startPattern);
