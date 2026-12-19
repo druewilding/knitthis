@@ -77,6 +77,28 @@ function getAllProgress() {
 function showView(viewName) {
   Object.values(views).forEach((v) => v.classList.add("hidden"));
   views[viewName].classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// The skill level, as a klods badge, coloured from easiest to hardest
+const SKILL_BADGES = {
+  beginner: "success",
+  easy: "info",
+  intermediate: "warning",
+  advanced: "danger",
+  expert: "accent",
+};
+
+function skillBadge(skillLevel) {
+  if (skillLevel === undefined || skillLevel === null || skillLevel === "") return "";
+  const level = String(skillLevel);
+  const variant = SKILL_BADGES[level.toLowerCase().trim()];
+  const modifier = variant ? ` klods-badge--${variant}` : "";
+  return `<span class="klods-badge${modifier}">${escapeHtml(level)}</span>`;
 }
 
 // Cache for pattern metadata
@@ -120,44 +142,35 @@ async function renderPatternList() {
           const sizeName = key.replace(p.file + "_", "");
           const stepNum = prog.stepIndex + 1;
           progressHtml += `
-                    <div class="progress-indicator" data-file="${p.file}" data-size="${sizeName}">
+                    <div class="klods-card__footer">
                         <span class="progress-text">${sizeName}: Step ${stepNum}</span>
-                        <button class="resume-btn" data-file="${p.file}" data-size-index="${prog.sizeIndex}">Resume</button>
+                        <button class="klods-button klods-button--primary resume-btn" data-file="${p.file}" data-size-index="${prog.sizeIndex}">Resume</button>
                     </div>
                 `;
         });
-      }
-
-      // Skill level badge
-      let skillBadgeHtml = "";
-      if (p.metadata?.skillLevel) {
-        const levelClass = p.metadata.skillLevel.toLowerCase().replace(/\s+/g, "-");
-        skillBadgeHtml = `<span class="skill-badge skill-${levelClass}">${p.metadata.skillLevel}</span>`;
       }
 
       // Description
       const description = p.metadata?.description || "Tap to view pattern";
 
       return `
-            <div class="pattern-card" data-file="${p.file}">
-                <div class="pattern-card-header">
-                    <h2>${p.metadata?.name || p.name}</h2>
-                    ${skillBadgeHtml}
+            <article class="klods-card pattern-card">
+                <div class="pattern-card__header">
+                    <h2 class="klods-card__title pattern-card__title">
+                        <button class="pattern-card__open" data-file="${p.file}">${p.metadata?.name || p.name}</button>
+                    </h2>
+                    ${skillBadge(p.metadata?.skillLevel)}
                 </div>
-                <p>${description}</p>
+                <p class="pattern-card__description">${description}</p>
                 ${progressHtml}
-            </div>
+            </article>
         `;
     })
     .join("");
 
-  // Click on card to view pattern info
-  container.querySelectorAll(".pattern-card").forEach((card) => {
-    card.addEventListener("click", (e) => {
-      // Don't trigger if clicking resume button
-      if (e.target.classList.contains("resume-btn")) return;
-      loadPattern(card.dataset.file);
-    });
+  // The card's title button, which covers the whole card, opens the pattern
+  container.querySelectorAll(".pattern-card__open").forEach((button) => {
+    button.addEventListener("click", () => loadPattern(button.dataset.file));
   });
 
   // Resume buttons
@@ -212,10 +225,9 @@ function renderPatternInfo() {
     html += `<p>${p.description}</p>`;
   }
 
-  // Skill level badge
+  // Quick facts, like the skill level, in a row of badges
   if (p.skillLevel) {
-    const levelClass = p.skillLevel.toLowerCase().replace(/\s+/g, "-");
-    html += `<div class="pattern-meta"><span class="skill-badge skill-${levelClass}">${p.skillLevel}</span></div>`;
+    html += `<div class="klods-cluster klods-cluster--gap-2">${skillBadge(p.skillLevel)}</div>`;
   }
 
   // Techniques list
@@ -248,9 +260,9 @@ function renderPatternInfo() {
   }
 
   if (p.abbreviations) {
-    html += '<h2>Abbreviations</h2><dl class="abbrev-list">';
+    html += '<h2>Abbreviations</h2><dl class="klods-dl klods-dl--inline">';
     Object.entries(p.abbreviations).forEach(([abbr, meaning]) => {
-      html += `<dt>${abbr}</dt><dd>${meaning}</dd>`;
+      html += `<dt class="klods-dt">${abbr}</dt><dd class="klods-dd">${meaning}</dd>`;
     });
     html += "</dl>";
   }
@@ -413,12 +425,12 @@ function resetStepContainer() {
 let patternComplete = false;
 
 // Format text with markdown-style syntax
-function formatText(text) {
-  const html = text
-    // Escape HTML first
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
+// inline: for places that only take inline content (the overview's
+// buttons), where the -- separator becomes a dot instead of a line
+function formatText(text, { inline = false } = {}) {
+  const html = escapeHtml(text)
+    // Keep stitch names like ch-2 on one line
+    .replace(/\b([a-z]+-\d+)\b/gi, '<span class="nowrap">$1</span>')
     // Bold: **text** or __text__
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/__(.+?)__/g, "<strong>$1</strong>")
@@ -429,7 +441,7 @@ function formatText(text) {
     .replace(/\s*\|\s*/g, "<br>")
     .replace(/\\n/g, "<br>")
     // Horizontal separator: --
-    .replace(/\s*--\s*/g, '<hr class="step-divider">');
+    .replace(/\s*--\s*/g, inline ? " · " : '<hr class="step-divider">');
 
   return html;
 }
@@ -449,6 +461,8 @@ function renderStep() {
     return;
   }
 
+  // Coming back from the complete message, which replaced the step's parts
+  if (patternComplete) resetStepContainer();
   patternComplete = false;
   const step = flattenedSteps[currentStepIndex];
 
@@ -463,13 +477,14 @@ function renderStep() {
   // Update content with formatting
   let contentHtml = formatText(step.text);
   if (step.repeatInfo) {
-    contentHtml += `<div class="repeat-indicator">rep ${step.repeatInfo.current}/${step.repeatInfo.total}</div>`;
+    contentHtml += `<div class="repeat-indicator"><span class="klods-badge">rep ${step.repeatInfo.current}/${step.repeatInfo.total}</span></div>`;
   }
   document.getElementById("step-content").innerHTML = contentHtml;
 
   // Update progress bar
   const progress = ((currentStepIndex + 1) / flattenedSteps.length) * 100;
   document.getElementById("progress-fill").style.width = `${progress}%`;
+  document.getElementById("progress-bar").setAttribute("aria-valuenow", Math.round(progress));
 
   // Update buttons
   document.getElementById("prev-btn").disabled = currentStepIndex === 0;
@@ -517,29 +532,33 @@ function renderOverview() {
   flattenedSteps.forEach((step, index) => {
     if (step.section !== currentSection) {
       if (currentSection !== null) {
-        html += "</div>";
+        html += "</ol></div>";
       }
       currentSection = step.section;
-      html += `<div class="overview-section"><h2>${currentSection || "Instructions"}</h2>`;
+      html += `<div class="overview-section"><h2>${currentSection || "Instructions"}</h2><ol class="klods-list">`;
     }
 
     const isCompleted = completedSteps.has(index);
+    const isCurrent = index === currentStepIndex;
+    const state = `${isCompleted ? " overview-item--done" : ""}${isCurrent ? " overview-item--current" : ""}`;
     html += `
-            <div class="overview-item ${isCompleted ? "completed" : ""}" data-index="${index}">
-                <span class="check">${isCompleted ? "✓" : ""}</span>
-                <span class="text">${formatText(step.text)}</span>
-            </div>
+            <li class="klods-list__item klods-list__item--link overview-item${state}">
+                <button class="klods-list__link overview-item__button" data-index="${index}"${isCurrent ? ' aria-current="step"' : ""}>
+                    <span class="klods-list__lead check" aria-hidden="true">${isCompleted ? "✓" : ""}</span>
+                    <span class="klods-list__content overview-item__text">${formatText(step.text, { inline: true })}</span>
+                </button>
+            </li>
         `;
   });
 
   if (currentSection !== null) {
-    html += "</div>";
+    html += "</ol></div>";
   }
 
   container.innerHTML = html;
 
   // Click to jump to step
-  container.querySelectorAll(".overview-item").forEach((item) => {
+  container.querySelectorAll(".overview-item__button").forEach((item) => {
     item.addEventListener("click", () => {
       currentStepIndex = parseInt(item.dataset.index);
       renderStep();
@@ -580,6 +599,8 @@ async function init() {
   document.getElementById("view-checklist").addEventListener("click", () => {
     renderOverview();
     showView("overview");
+    // Straight to where you are
+    document.querySelector('#overview-list [aria-current="step"]')?.scrollIntoView({ block: "center" });
   });
   document.getElementById("back-to-step").addEventListener("click", () => showView("step"));
   document.getElementById("start-pattern").addEventListener("click", startPattern);
