@@ -73,11 +73,47 @@ function getAllProgress() {
   return progress;
 }
 
+// The views inside a pattern, which share its header and tabs
+const PATTERN_VIEWS = ["patternInfo", "overview", "step"];
+
 // Show a view, hide others
 function showView(viewName) {
   Object.values(views).forEach((v) => v.classList.add("hidden"));
   views[viewName].classList.remove("hidden");
+
+  const inPattern = PATTERN_VIEWS.includes(viewName);
+  document.getElementById("pattern-header").classList.toggle("hidden", !inPattern);
+  document.querySelectorAll(".pattern-tabs [data-view]").forEach((tab) => {
+    const active = tab.dataset.view === viewName;
+    tab.classList.toggle("klods-tabs__tab--active", active);
+    if (active) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  });
+
+  // The footer is only on the home page
+  document.getElementById("site-footer").classList.toggle("hidden", viewName !== "patternList");
   window.scrollTo(0, 0);
+}
+
+// The pattern's name and size, above the tabs
+function renderPatternHeader() {
+  document.getElementById("pattern-title").textContent = currentPattern?.name || "";
+  document.getElementById("pattern-size").textContent = currentSize?.name || "";
+}
+
+// The third tab says which step you're on, or that you've finished
+function updateStepTab() {
+  const done = flattenedSteps.length > 0 && currentStepIndex >= flattenedSteps.length;
+  document.getElementById("step-tab").textContent = done ? "Finished" : `Step ${currentStepIndex + 1}`;
+}
+
+// Pick up the saved progress for this pattern and size, or start at the beginning
+function loadSavedState() {
+  flattenPattern();
+  if (!loadProgress()) {
+    currentStepIndex = 0;
+    completedSteps.clear();
+  }
 }
 
 function escapeHtml(text) {
@@ -170,54 +206,34 @@ async function renderPatternList() {
 
   // The card's title button, which covers the whole card, opens the pattern
   container.querySelectorAll(".klods-card__link").forEach((button) => {
-    button.addEventListener("click", () => loadPattern(button.dataset.file));
+    button.addEventListener("click", () => go(patternUrl("patternInfo", button.dataset.file, 0)));
   });
 
   // Resume buttons
   container.querySelectorAll(".resume-btn").forEach((btn) => {
-    btn.addEventListener("click", async (e) => {
+    btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const file = btn.dataset.file;
       const sizeIndex = parseInt(btn.dataset.sizeIndex) || 0;
-      await loadPattern(file, sizeIndex, true);
+      go(patternUrl("step", btn.dataset.file, sizeIndex));
     });
   });
 }
 
-// Load and display pattern info
-async function loadPattern(file, sizeIndex = 0, resumeImmediately = false) {
-  try {
-    currentPatternFile = file;
-    currentPattern = await loadYAML(`patterns/${file}`);
-    currentSizeIndex = sizeIndex;
+// Load a pattern and its size, ready for any of its views
+async function loadPattern(file, sizeIndex = 0) {
+  currentPatternFile = file;
+  currentPattern = await loadYAML(`patterns/${file}`);
 
-    // Set up size
-    if (currentPattern.sizes && currentPattern.sizes.length > 0) {
-      currentSize = currentPattern.sizes[sizeIndex];
-    } else {
-      currentSize = {};
-    }
-
-    if (resumeImmediately) {
-      flattenPattern();
-      loadProgress();
-      resetStepContainer();
-      renderStep();
-      showView("step");
-    } else {
-      renderPatternInfo();
-      showView("patternInfo");
-    }
-  } catch (error) {
-    console.error("Error loading pattern:", error);
-    alert("Failed to load pattern");
-  }
+  // Set up size, falling back to the first one if it isn't there
+  const sizes = currentPattern.sizes || [];
+  currentSizeIndex = sizes[sizeIndex] ? sizeIndex : 0;
+  currentSize = sizes[currentSizeIndex] || {};
+  renderPatternHeader();
 }
 
 // Render pattern info/metadata
 function renderPatternInfo() {
   const p = currentPattern;
-  document.getElementById("pattern-title").textContent = p.name;
 
   let html = "";
 
@@ -282,7 +298,10 @@ function renderPatternInfo() {
     sizeSelect.onchange = (e) => {
       currentSizeIndex = parseInt(e.target.value);
       currentSize = p.sizes[currentSizeIndex];
+      renderPatternHeader();
       updateStartButton();
+      // Keep the size in the URL, without adding a step to the history
+      history.replaceState(null, "", patternUrl("patternInfo"));
     };
   } else {
     currentSize = {};
@@ -305,6 +324,7 @@ function updateStartButton() {
     startBtn.textContent = "Start Project";
     resetBtn.classList.add("hidden");
   }
+  updateStepTab();
   // Reset for fresh start check
   currentStepIndex = 0;
   completedSteps.clear();
@@ -393,12 +413,7 @@ function substituteVariables(text) {
 
 // Start the pattern
 function startPattern() {
-  flattenPattern();
-  // Try to load saved progress, otherwise start fresh
-  if (!loadProgress()) {
-    currentStepIndex = 0;
-    completedSteps.clear();
-  }
+  loadSavedState();
   resetStepContainer();
   renderStep();
   showView("step");
@@ -413,12 +428,6 @@ function resetStepContainer() {
     `;
   // Reset next button text (handler is set once in DOMContentLoaded)
   document.getElementById("next-btn").textContent = "Next";
-
-  // Update pattern info in header
-  const patternName = currentPattern?.name || "";
-  const sizeName = currentSize?.name || "";
-  const infoText = sizeName ? `${patternName}<br>${sizeName}` : patternName;
-  document.getElementById("step-pattern-info").innerHTML = infoText;
 }
 
 // Track if pattern is complete
@@ -448,6 +457,8 @@ function formatText(text, { inline = false } = {}) {
 
 // Render current step
 function renderStep() {
+  updateStepTab();
+
   if (currentStepIndex >= flattenedSteps.length) {
     // Pattern complete
     patternComplete = true;
@@ -499,8 +510,7 @@ function nextStep() {
   if (patternComplete) {
     // Handle "Done" button
     clearProgress();
-    renderPatternList();
-    showView("patternList");
+    go("#/");
     return;
   }
 
@@ -520,11 +530,6 @@ function prevStep() {
 
 // Render overview/checklist
 function renderOverview() {
-  // Set title and subtitle
-  document.getElementById("overview-title").textContent = currentPattern?.name || "Overview";
-  const sizeName = currentSize?.name;
-  document.getElementById("overview-subtitle").textContent = sizeName || "";
-
   const container = document.getElementById("overview-list");
   let html = "";
   let currentSection = null;
@@ -561,16 +566,91 @@ function renderOverview() {
   container.querySelectorAll(".klods-list__link").forEach((item) => {
     item.addEventListener("click", () => {
       currentStepIndex = parseInt(item.dataset.index);
-      renderStep();
-      showView("step");
+      saveProgress();
+      go(patternUrl("step"));
     });
   });
 }
 
-// Go back to pattern info from step view
+// The pattern's tabs
 function goToPatternInfo() {
   renderPatternInfo();
   showView("patternInfo");
+}
+
+function goToOverview() {
+  loadSavedState();
+  renderOverview();
+  showView("overview");
+  // Straight to where you are
+  document.querySelector('#overview-list [aria-current="step"]')?.scrollIntoView({ block: "center" });
+}
+
+const VIEW_ACTIONS = {
+  patternInfo: goToPatternInfo,
+  overview: goToOverview,
+  step: startPattern,
+};
+
+// Each view has its own URL, so the back button, reloading and bookmarks
+// work:
+//   #/                            the pattern list
+//   #/sample-pattern              About
+//   #/sample-pattern/steps        All Steps
+//   #/sample-pattern/step?size=1  the step view, for the second size
+// Moving between steps doesn't change the URL, so back goes to the last view.
+const VIEW_PATHS = { patternInfo: "", overview: "/steps", step: "/step" };
+
+function patternSlug(file) {
+  return file.replace(/\.ya?ml$/, "");
+}
+
+function patternUrl(viewName, file = currentPatternFile, sizeIndex = currentSizeIndex) {
+  const size = sizeIndex > 0 ? `?size=${sizeIndex}` : "";
+  return `#/${patternSlug(file)}${VIEW_PATHS[viewName]}${size}`;
+}
+
+// Go to a URL, showing its view even if it's the one we're on
+function go(url) {
+  if (location.hash === url) route();
+  else location.hash = url;
+}
+
+// Show the view for the URL
+async function route() {
+  const match = location.hash.match(/^#\/([\w-]+)(\/steps|\/step)?(?:\?size=(\d+))?$/);
+  if (!match) {
+    document.title = "KnitThis";
+    await renderPatternList();
+    showView("patternList");
+    return;
+  }
+
+  const [, slug, path = "", size = "0"] = match;
+  const file = PATTERNS.find((p) => patternSlug(p.file) === slug)?.file;
+  if (!file) {
+    // Not a pattern we have, maybe from an old bookmark
+    history.replaceState(null, "", "#/");
+    return route();
+  }
+
+  const sizeIndex = parseInt(size);
+  if (file !== currentPatternFile || sizeIndex !== currentSizeIndex) {
+    try {
+      await loadPattern(file, sizeIndex);
+    } catch (error) {
+      console.error("Error loading pattern:", error);
+      alert("Failed to load pattern");
+      history.replaceState(null, "", "#/");
+      return route();
+    }
+  }
+
+  document.title = `${currentPattern.name} – KnitThis`;
+  const viewName = Object.keys(VIEW_PATHS).find((name) => VIEW_PATHS[name] === path);
+  // A size the pattern doesn't have falls back to the first one, so say so
+  if (currentSizeIndex !== sizeIndex) history.replaceState(null, "", patternUrl(viewName));
+  VIEW_ACTIONS[viewName]();
 }
 
 // Load pattern index from patterns/index.json
@@ -588,25 +668,18 @@ async function loadPatternIndex() {
 // Initialize app
 async function init() {
   await loadPatternIndex();
-  await renderPatternList();
-  showView("patternList");
 
-  document.getElementById("back-to-list").addEventListener("click", async () => {
-    await renderPatternList();
-    showView("patternList");
+  document.getElementById("back-to-list").addEventListener("click", () => go("#/"));
+  document.querySelectorAll(".pattern-tabs [data-view]").forEach((tab) => {
+    tab.addEventListener("click", () => go(patternUrl(tab.dataset.view)));
   });
-  document.getElementById("back-to-pattern-info").addEventListener("click", goToPatternInfo);
-  document.getElementById("view-checklist").addEventListener("click", () => {
-    renderOverview();
-    showView("overview");
-    // Straight to where you are
-    document.querySelector('#overview-list [aria-current="step"]')?.scrollIntoView({ block: "center" });
-  });
-  document.getElementById("back-to-step").addEventListener("click", () => showView("step"));
-  document.getElementById("start-pattern").addEventListener("click", startPattern);
+  document.getElementById("start-pattern").addEventListener("click", () => go(patternUrl("step")));
   document.getElementById("reset-progress").addEventListener("click", resetProgress);
   document.getElementById("next-btn").addEventListener("click", nextStep);
   document.getElementById("prev-btn").addEventListener("click", prevStep);
+
+  window.addEventListener("hashchange", route);
+  await route();
 }
 
 // Event Listeners

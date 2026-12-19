@@ -8,24 +8,35 @@
   --klods-color-surface: #f2f2f6;
 }
 
+/* The app fills the window, with the footer underneath it */
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   background: var(--klods-color-surface);
 }
 
 #app {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   max-width: 32rem;
   margin: 0 auto;
-  min-height: 100dvh;
   background: var(--klods-color-bg);
 }
 
 @media (min-width: 34rem) {
   body {
-    padding-block: var(--klods-space-5);
+    padding-block-start: var(--klods-space-5);
+  }
+
+  /* Only the home page has a footer, so leave the same room below the app on the others */
+  body:has(#site-footer.hidden) {
+    padding-block-end: var(--klods-space-5);
   }
 
   #app {
-    min-height: calc(100dvh - 2 * var(--klods-space-5));
     border-radius: var(--klods-radius-lg);
     box-shadow: var(--klods-shadow-md);
   }
@@ -67,6 +78,33 @@ body {
   display: none;
 }
 
+/* The pattern's header and tabs, shared by its three views */
+.pattern-header {
+  padding: var(--klods-space-5) var(--klods-space-5) 0;
+}
+
+.pattern-tabs {
+  margin-block-start: var(--klods-space-3);
+  /* klods' tab list scrolls sideways, which cuts off the active tab's
+     underline. Three tabs always fit, so it doesn't need to. */
+  overflow: visible;
+}
+
+.pattern-tabs .klods-tabs__tab {
+  flex: 1;
+}
+
+/* Made by, under the app */
+.site-footer {
+  padding: var(--klods-space-4) var(--klods-space-5);
+  font-size: var(--klods-font-size-sm);
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
 /* Buttons */
 .back-btn {
   /* Lined up with the page's text, as a link would be */
@@ -74,12 +112,6 @@ body {
   padding-inline: var(--klods-space-3);
   color: var(--klods-color-accent);
   font-weight: 500;
-}
-
-.header-info {
-  font-size: var(--klods-font-size-sm);
-  text-align: end;
-  line-height: var(--klods-line-height-tight);
 }
 
 /* Pattern list */
@@ -167,14 +199,10 @@ body {
   border: none;
 }
 
-#progress-bar {
-  margin-block-start: var(--klods-space-2);
-}
-
 /* Step view: the step in the middle, and the buttons at the bottom, in
    reach of a thumb */
 .view--step {
-  min-height: inherit;
+  flex: 1;
 }
 
 #step-container {
@@ -262,6 +290,10 @@ body {
 @media (max-width: 30rem) {
   .view {
     padding: var(--klods-space-4);
+  }
+
+  .pattern-header {
+    padding: var(--klods-space-4) var(--klods-space-4) 0;
   }
 
   #step-nav {
