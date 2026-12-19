@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.0](https://github.com/druewilding/knitthis/compare/v1.0.0...v1.0.0) (2026-12-19)
+
+
+### Features
+
+* Make KnitThis easier to get around, with tabs, a URL for each screen, and a "Made by" footer ([#8](https://github.com/druewilding/knitthis/issues/8)) ([d0843d9](https://github.com/druewilding/knitthis/commit/d0843d934fbc327b56d199bae20dc7d838ef84e1))
+* Restyle KnitThis with klods-css, in its light theme ([#5](https://github.com/druewilding/knitthis/issues/5)) ([290d782](https://github.com/druewilding/knitthis/commit/290d782a337ddd01802d6767916c3ab00c0bcf65))
+
+
+### Chores
+
+* Use klods-css 2.4.1, which shows the active tab's underline ([#9](https://github.com/druewilding/knitthis/issues/9)) ([b7c2db2](https://github.com/druewilding/knitthis/commit/b7c2db2bdb2df300daa30f1381a1e804652d41cb))
+
 ## 1.0.0 (2026-12-19)
 
 
