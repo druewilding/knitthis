@@ -2,300 +2,939 @@
    win without !important. */
 
 :root {
-  /* A deeper iOS blue, so white text on it is easy to read */
+  --klods-font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
+  --klods-color-fg: #1f2a44;
+  --klods-color-muted: #56607a;
   --klods-color-accent: #0068d9;
-  --klods-color-link: #0068d9;
-  --klods-color-surface: #f2f2f6;
+  --klods-color-link: #0059ba;
+  --klods-color-surface: #f1f5fb;
+  --klods-color-surface-2: #e6edf7;
+  --klods-color-border: #d5dfed;
+  --klods-button-radius: 14px;
+
+  --font-heading: Fredoka, "Trebuchet MS", sans-serif;
+
+  /* Each craft's colours */
+  --knitting-bg: #dcebfa;
+  --knitting-fg: #0b4f9e;
+  --crochet-bg: #fbe3ec;
+  --crochet-fg: #9a2154;
+  --highlight: #fff0c2;
 }
 
-/* The app fills the window, with the footer underneath it */
+[hidden] {
+  display: none !important;
+}
+
 body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background: var(--klods-color-surface);
+  font-size: 1.0625rem;
 }
 
-#app {
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+p,
+ul,
+ol,
+dl,
+figure {
+  margin: 0;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--klods-color-fg);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"] {
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin: 0;
+  accent-color: var(--klods-color-accent);
+  cursor: pointer;
+}
+
+.quiet {
+  color: var(--klods-color-muted);
+}
+
+.icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.klods-button {
+  min-height: 3rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.klods-button:not(.klods-button--primary, .klods-button--ghost) {
+  background: var(--klods-color-surface-2);
+  border-color: transparent;
+}
+
+.klods-button--lg {
+  min-height: 3.5rem;
+}
+
+.klods-progress {
+  height: 0.625rem;
+}
+
+/* The header and footer, on the front page and the pattern list */
+body[data-view="home"] .site-header {
+  background: var(--crochet-bg);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--klods-space-4);
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: var(--klods-space-4) var(--klods-space-5);
+}
+
+.site-header a {
+  color: var(--klods-color-fg);
+}
+
+.site-header__logo {
+  font: 600 1.75rem/1.2 var(--font-heading);
+  text-decoration: none;
+}
+
+.site-header__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+.site-footer {
+  padding: var(--klods-space-6) var(--klods-space-5);
+  color: var(--klods-color-muted);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.page {
+  flex: 1;
+}
+
+/* Which craft a pattern is, its level and its time */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--klods-space-2) 0.875rem;
+  font-size: 0.9375rem;
+}
+
+.craft,
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 700;
+}
+
+.craft {
+  padding: 0.3rem 0.75rem 0.3rem 0.5625rem;
+  border-radius: var(--klods-radius-pill);
+}
+
+.craft--knitting,
+.tile--knitting {
+  background: var(--knitting-bg);
+  color: var(--knitting-fg);
+}
+
+.craft--crochet,
+.tile--crochet {
+  background: var(--crochet-bg);
+  color: var(--crochet-fg);
+}
+
+/* US or UK */
+.terms {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--klods-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.terms__label {
+  font-weight: 700;
+}
+
+.terms .klods-segmented {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--klods-color-surface-2);
+  border: none;
+  border-radius: 13px;
+}
+
+.terms .klods-segmented__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.25rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.terms .klods-segmented__option:has(:checked) {
+  background: var(--klods-color-fg);
+  color: #fff;
+}
+
+/* Front page */
+.hero {
+  background: var(--crochet-bg);
+}
+
+.hero__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--klods-space-5) var(--klods-space-7);
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: var(--klods-space-5) var(--klods-space-5) 3.5rem;
+}
+
+.hero__text,
+.hero__image {
+  flex: 1 1 19rem;
+  min-width: 0;
+}
+
+.hero__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.375rem;
+  font-size: 1.25rem;
+}
+
+.hero h1 {
+  font-size: clamp(2.375rem, 5.4vw, 4rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 4rem;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: var(--klods-space-7) var(--klods-space-5) var(--klods-space-6);
+}
+
+.home h2 {
+  font-size: 2.125rem;
+}
+
+.carry-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--klods-space-4) var(--klods-space-6);
+  padding: var(--klods-space-5) 1.75rem;
+  background: var(--klods-color-surface);
+  border-radius: 24px;
+}
+
+.carry-on__progress {
+  flex: 1 1 18rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--klods-space-2);
+}
+
+.carry-on h2 {
+  font-size: 1.5rem;
+}
+
+.carry-on .klods-progress {
+  max-width: 26rem;
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-block-start: 1.25rem;
+}
+
+.tile {
+  flex: 1 1 18rem;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.75rem;
+  border-radius: 24px;
+  text-decoration: none;
+}
+
+.tile .icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  stroke-width: 2;
+}
+
+.tile > span {
+  color: var(--klods-color-fg);
+}
+
+.tile__title {
+  display: block;
+  font: 600 1.75rem/1.2 var(--font-heading);
+}
+
+.tile--knitting .tile__title {
+  color: var(--knitting-fg);
+}
+
+.tile--crochet .tile__title {
+  color: var(--crochet-fg);
+}
+
+.tile:hover .tile__title {
+  text-decoration: underline;
+}
+
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--klods-space-6) 4rem;
+}
+
+.try__points {
+  flex: 1 1 19rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--klods-space-5);
+}
+
+.try h3 {
+  margin-block-end: var(--klods-space-1);
+  font-size: 1.375rem;
+}
+
+.demo {
+  flex: 1 1 19rem;
+  min-width: 0;
+  padding: var(--klods-space-5);
+  border: 2px solid var(--klods-color-border);
+  border-radius: 24px;
+}
+
+.demo .terms {
+  padding-block-end: var(--klods-space-4);
+}
+
+.demo__row {
+  display: flex;
+  align-items: center;
+  gap: var(--klods-space-4);
+  min-height: 3.75rem;
+  border-block-start: 1px solid var(--klods-color-border);
+  font-size: 1.1875rem;
+  cursor: pointer;
+}
+
+.is-done {
+  color: var(--klods-color-muted);
+}
+
+/* Pattern list */
+.patterns {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: var(--klods-space-4) var(--klods-space-5) var(--klods-space-6);
+}
+
+.patterns h1 {
+  font-size: 3rem;
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--klods-space-3);
+  padding: 1.25rem var(--klods-space-5);
+  background: var(--klods-color-surface);
+  border-radius: 24px;
+}
+
+.filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--klods-space-2);
+}
+
+.filters__row > span {
+  min-width: 3.5rem;
+  font-weight: 700;
+}
+
+.chip {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  background: var(--klods-color-bg);
+  border: 2px solid #b9c6da;
+  border-radius: var(--klods-radius-pill);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--klods-color-fg);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--klods-color-fg);
+  border-color: var(--klods-color-fg);
+  color: #fff;
+}
+
+.patterns__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--klods-space-3);
+  min-height: 3rem;
+  font-weight: 700;
+}
+
+.patterns__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.75rem), 1fr));
+  gap: var(--klods-space-6) var(--klods-space-5);
+}
+
+/* The title's link covers the whole card */
+.pattern-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--klods-space-3);
+}
+
+.pattern-card h2 {
+  font-size: 1.625rem;
+}
+
+.pattern-card h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pattern-card h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+}
+
+.pattern-card:hover h2 a {
+  text-decoration: underline;
+}
+
+.pattern-card__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 24px;
+}
+
+.pattern-card__cover--none {
+  display: grid;
+  place-items: center;
+  background: var(--klods-color-surface-2);
+}
+
+.pattern-card__cover--none .icon {
+  width: 5rem;
+  height: 5rem;
+}
+
+.pattern-card__progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--klods-space-3);
+}
+
+.pattern-card__progress .klods-button {
+  position: relative;
+  z-index: 1;
+}
+
+/* Inside a pattern: one column, made for a phone */
+.project {
   flex: 1;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 32rem;
+  max-width: 34rem;
   margin: 0 auto;
   background: var(--klods-color-bg);
 }
 
-@media (min-width: 34rem) {
-  body {
-    padding-block-start: var(--klods-space-5);
-  }
-
-  /* Only the home page has a footer, so leave the same room below the app on the others */
-  body:has(#site-footer.hidden) {
-    padding-block-end: var(--klods-space-5);
-  }
-
-  #app {
-    border-radius: var(--klods-radius-lg);
-    box-shadow: var(--klods-shadow-md);
+@media (min-width: 38rem) {
+  body:not([data-view="home"], [data-view="patterns"]) {
+    background: var(--klods-color-surface);
   }
 }
 
-.hidden {
-  display: none !important;
+.project__header {
+  padding: var(--klods-space-2) 1.25rem 0;
 }
 
-/* Views */
-.view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--klods-space-5);
-  padding: var(--klods-space-5);
+.project__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--klods-color-link);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-.view__header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--klods-space-1);
+.project__title {
+  font-size: 1.625rem;
 }
 
-.view__nav {
-  margin-block-end: var(--klods-space-2);
+.project__size {
+  color: var(--klods-color-muted);
 }
 
-.view__title {
-  margin: 0;
-  font-size: var(--klods-font-size-xl);
-  line-height: var(--klods-line-height-tight);
-}
-
-.subtitle {
-  margin: 0;
-}
-
-.subtitle:empty {
+.project__size:empty {
   display: none;
 }
 
-/* The pattern's header and tabs, shared by its three views */
-.pattern-header {
-  padding: var(--klods-space-5) var(--klods-space-5) 0;
+.project__tabs {
+  margin-block-start: var(--klods-space-2);
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
 }
 
-.pattern-tabs {
-  margin-block-start: var(--klods-space-3);
+.project__tabs .klods-tabs__tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.875rem;
+  padding-inline: var(--klods-space-2);
+  color: var(--klods-color-fg);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-.pattern-tabs .klods-tabs__tab {
+.project__tabs .klods-tabs__tab--active {
+  color: var(--klods-color-link);
+}
+
+.project__tabs .klods-tabs__tab::after {
+  height: 4px;
+}
+
+.project__view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.project__view h2 {
+  font-size: 1.375rem;
+}
+
+/* In reach of a thumb */
+.project__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: var(--klods-space-3) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  background: var(--klods-color-bg);
+  border-block-start: 1px solid var(--klods-color-border);
+}
+
+.project__buttons {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.project__buttons .klods-button--primary {
   flex: 1;
 }
 
-/* Made by, under the app */
-.site-footer {
-  padding: var(--klods-space-4) var(--klods-space-5);
-  font-size: var(--klods-font-size-sm);
-  text-align: center;
-}
-
-.site-footer p {
-  margin: 0;
-}
-
-/* Buttons */
-.back-btn {
-  /* Lined up with the page's text, as a link would be */
-  margin-inline: calc(-1 * var(--klods-space-3));
-  padding-inline: var(--klods-space-3);
-  color: var(--klods-color-accent);
-  font-weight: 500;
-}
-
-/* Pattern list */
-.pattern-card {
-  background: var(--klods-color-bg);
-  gap: var(--klods-space-2);
-  padding: var(--klods-space-4);
-  transition:
-    box-shadow var(--klods-transition),
-    border-color var(--klods-transition);
-}
-
-.pattern-card:hover {
-  border-color: transparent;
-}
-
-.pattern-card__header {
+.catch-up {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--klods-space-3);
-}
-
-.pattern-card__title {
-  margin: 0;
-}
-
-.pattern-card__description {
-  margin: 0;
-}
-
-.pattern-card .klods-badge {
-  flex-shrink: 0;
-}
-
-.pattern-card .klods-card__footer {
   align-items: center;
   justify-content: space-between;
+  gap: var(--klods-space-3);
+  padding-block-end: 0.625rem;
+}
+
+.catch-up .klods-button {
+  flex: none;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+/* Photos */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.photo:only-child {
+  grid-column: 1 / -1;
+}
+
+.photo__button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 16px;
+  cursor: zoom-in;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+.photo figcaption {
+  margin-block-start: var(--klods-space-1);
+  color: var(--klods-color-muted);
+  font-size: 0.875rem;
+}
+
+.photo-dialog {
+  box-sizing: border-box;
+  width: min(60rem, 100vw - 2rem);
+  max-width: none;
+  padding: var(--klods-space-4);
+  background: var(--klods-color-bg);
+  border: none;
+  border-radius: 24px;
+  color: inherit;
+}
+
+.photo-dialog::backdrop {
+  background: rgb(31 42 68 / 75%);
+}
+
+.photo-dialog img {
+  display: block;
+  width: 100%;
+  max-height: calc(100dvh - 12rem);
+  object-fit: contain;
+  border-radius: 16px;
+}
+
+.photo-dialog p {
+  margin-block: var(--klods-space-3);
+}
+
+.photo-dialog .klods-button {
+  width: 100%;
+}
+
+/* About */
+.about__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 1.625rem;
+  padding: 1.25rem;
+}
+
+.about__intro,
+.about section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.about ul {
+  padding-inline-start: 1.375rem;
+}
+
+.abbreviations {
+  display: grid;
+  grid-template-columns: minmax(4.75rem, max-content) minmax(0, 1fr);
+  gap: var(--klods-space-2) var(--klods-space-3);
+}
+
+.abbreviations dt {
+  font-weight: 700;
+}
+
+.abbreviations dd {
+  margin: 0;
+}
+
+/* All steps */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+  padding: 1.125rem 1.25rem var(--klods-space-5);
+}
+
+.steps__progress > div,
+.steps__heading,
+.step__where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--klods-space-1) var(--klods-space-3);
+}
+
+.steps__progress .klods-progress,
+.steps__list {
   margin-block-start: var(--klods-space-2);
 }
 
-.progress-text {
-  color: var(--klods-color-accent);
-  font-size: var(--klods-font-size-sm);
-  font-weight: 500;
-}
-
-/* Pattern info */
-.pattern-info {
+.steps__list {
   display: flex;
   flex-direction: column;
-  gap: var(--klods-space-3);
+  gap: var(--klods-space-1);
+  padding: 0;
+  list-style: none;
 }
 
-.pattern-info h2 {
-  margin: var(--klods-space-3) 0 0;
+.step-row {
+  display: flex;
+  border-radius: 14px;
 }
 
-.pattern-info p,
-.pattern-info ul {
-  margin: 0;
+.step-row.is-current {
+  background: var(--highlight);
 }
 
-.pattern-info ul {
-  padding-inline-start: var(--klods-space-5);
+.step-row__tick {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 3rem;
+  padding-block-start: 0.6875rem;
+  cursor: pointer;
 }
 
-.pattern-info li + li {
-  margin-block-start: var(--klods-space-1);
-}
-
-.pattern-info .klods-dl--inline {
-  column-gap: var(--klods-space-4);
-  row-gap: var(--klods-space-2);
-}
-
-.pattern-info .klods-dt {
-  color: var(--klods-color-fg);
-}
-
-.pattern-options {
-  padding: var(--klods-space-4);
-  gap: var(--klods-space-4);
-  background: var(--klods-color-surface);
+.step-row__text,
+.repeat__step {
+  background: none;
   border: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
 }
 
-/* Step view: the step in the middle, and the buttons at the bottom, in
-   reach of a thumb */
-.view--step {
+.step-row__text {
   flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.6875rem var(--klods-space-2) 0.6875rem 2px;
 }
 
-#step-container {
+.step-row__text:hover,
+.repeat__step:hover {
+  text-decoration: underline;
+}
+
+.repeat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-block: var(--klods-space-1);
+  padding: var(--klods-space-4);
+  background: var(--klods-color-surface);
+  border-radius: 18px;
+}
+
+/* Numbered by hand, as a list's own numbers line up with the end of a button */
+.repeat ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.repeat ol > li {
+  display: flex;
+  gap: var(--klods-space-2);
+  counter-increment: step;
+}
+
+.repeat ol > li:not(:only-child)::before {
+  content: counter(step) ".";
+  padding-block: var(--klods-space-1);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.repeat__step {
+  width: 100%;
+  padding: var(--klods-space-1) 0;
+}
+
+.repeat__rounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: var(--klods-space-2);
+}
+
+.round {
+  min-height: 3rem;
+  background: var(--klods-color-bg);
+  border: 2px solid #a9b8cf;
+  border-radius: 14px;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.round.is-current {
+  background: var(--highlight);
+}
+
+.round[aria-pressed="true"] {
+  background: var(--klods-color-accent);
+  border-color: var(--klods-color-accent);
+  color: #fff;
+}
+
+/* One step */
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--klods-space-4);
+  padding: var(--klods-space-4) 1.25rem;
+}
+
+.step__content {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-block: var(--klods-space-6);
-  text-align: center;
+  gap: 0.875rem;
 }
 
-#section-name {
-  margin-block-end: var(--klods-space-2);
-}
-
-#step-counter {
-  margin-block-end: var(--klods-space-5);
-  font-size: var(--klods-font-size-sm);
-}
-
-#step-content {
-  font-size: var(--klods-font-size-xl);
-  font-weight: 500;
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-
-#step-content strong {
-  color: var(--klods-color-accent);
-  font-weight: 700;
-}
-
-#step-content em {
+.step__where {
   color: var(--klods-color-muted);
 }
 
-.repeat-indicator {
-  margin-block-start: var(--klods-space-4);
+.step .step__name {
+  color: var(--crochet-fg);
 }
 
-.step-divider {
-  width: 60%;
-  margin: var(--klods-space-4) auto;
-  border: none;
-  border-top: 1px solid var(--klods-color-border);
+.project[data-craft="knitting"] .step__name {
+  color: var(--knitting-fg);
 }
 
-#step-nav {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  gap: var(--klods-space-3);
-  margin: 0 calc(-1 * var(--klods-space-5)) calc(-1 * var(--klods-space-5));
-  padding: var(--klods-space-4) var(--klods-space-5) max(var(--klods-space-5), env(safe-area-inset-bottom));
-  background: var(--klods-color-bg);
-  border-radius: 0 0 var(--klods-radius-lg) var(--klods-radius-lg);
-}
-
-#step-nav .klods-button {
-  flex: 1;
-}
-
-.complete-message h2 {
-  margin: 0 0 var(--klods-space-2);
-  font-size: var(--klods-font-size-xl);
-}
-
-.complete-message p {
-  margin: 0;
-}
-
-/* Overview */
-#overview-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--klods-space-5);
-}
-
-.overview-section {
+.step__lines {
   display: flex;
   flex-direction: column;
   gap: var(--klods-space-2);
+  font: 500 1.875rem/1.25 var(--font-heading);
+  text-wrap: pretty;
 }
 
-@media (max-width: 30rem) {
-  .view {
-    padding: var(--klods-space-4);
-  }
+.step__lines--long {
+  font-size: 1.5rem;
+}
 
-  .pattern-header {
-    padding: var(--klods-space-4) var(--klods-space-4) 0;
-  }
+.step__lines strong {
+  font-weight: 600;
+}
 
-  #step-nav {
-    margin: 0 calc(-1 * var(--klods-space-4)) calc(-1 * var(--klods-space-4));
-    padding-inline: var(--klods-space-4);
-    padding-block-end: max(var(--klods-space-4), env(safe-area-inset-bottom));
-  }
+.step__count {
+  padding: 0.25rem 0.625rem;
+  background: #ffe49a;
+  border-radius: 8px;
+}
+
+.step__help {
+  font-size: 1rem;
+}
+
+.step__finished {
+  display: block;
+  width: 100%;
+  border-radius: 24px;
+}
+
+.step .step__done-title {
+  font-size: 2rem;
 }

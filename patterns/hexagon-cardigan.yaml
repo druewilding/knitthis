@@ -1,6 +1,14 @@
-name: Hexagon Cardigan (crochet)
+name: Hexagon Cardigan
 description: A cozy and stylish hexagon cardigan that's perfect for layering.
-notes: This is US terminology. The cardigan is worked in the round from the armpits out.
+notes: The cardigan is worked in the round from the armpits out.
+
+craft: crochet
+terms: us
+hours: 25-35
+
+photos:
+  - file: hexagon-cardigan.svg
+    alt: Drawing of a black cardigan with rainbow hexagons and balloon sleeves
 
 skillLevel: Intermediate
 
