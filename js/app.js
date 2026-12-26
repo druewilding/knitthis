@@ -72,9 +72,12 @@ function plain(step) {
 // Pieces shared by the views
 
 const ICONS = {
-  crochet: '<path d="M4 20L16.5 7.5c2-2 1.5-4.5-.5-4.5s-3 2-1.8 3.4" />',
+  // A hook with a curled tip, its notch facing up, a thin neck and a thicker handle
+  crochet:
+    '<g transform="rotate(45 12 12) translate(24) scale(-1 1)" fill="currentColor" stroke-width="0.8"><path d="M11 20V5C11 1.5 12 -1 13.8 -1C16.2 -1 17.6 1.2 17.2 3.6C17 5 16.3 6.3 15.3 7.2C15.3 5.7 14.7 4.7 13.2 4.2V20Z" /><rect x="10.2" y="12.3" width="3.8" height="13.2" rx="1.9" /></g>',
+  // Two needles, crossed, with their points at the top
   knitting:
-    '<path d="M5.5 5.5L20 20M18.5 5.5L4 20" /><circle cx="4.5" cy="4.5" r="1.6" fill="currentColor" /><circle cx="19.5" cy="4.5" r="1.6" fill="currentColor" />',
+    '<path d="M4.5 19.5L20 4M19.5 19.5L4 4" /><circle cx="4.5" cy="19.5" r="1.6" fill="currentColor" /><circle cx="19.5" cy="19.5" r="1.6" fill="currentColor" />',
   clock: '<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" />',
 };
 
