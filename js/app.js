@@ -690,6 +690,21 @@ const CHANGES = {
   },
 };
 
+// The left and right arrows do the same as Back and Done
+// (when the keyboard is on US and UK, up and down still choose between them)
+function stepWithArrows(event) {
+  const action = { ArrowLeft: "back", ArrowRight: "next" }[event.key];
+  if (!action || view !== "step" || $("photo-dialog").open) return;
+  // Alt or Cmd with an arrow is the browser's own back and forward, and
+  // holding an arrow down shouldn't tick a whole row of steps
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+  // Only when the button is there: there's no Back on the first step
+  if (!document.querySelector(`#project-bar [data-action="${action}"]`)) return;
+
+  event.preventDefault();
+  ACTIONS[action]();
+}
+
 // Keep the screen on while following a step, if asked to
 let wakeLock = null;
 
@@ -808,6 +823,7 @@ async function init() {
     const input = event.target.closest("[data-change]");
     if (input) CHANGES[input.dataset.change](input);
   });
+  document.addEventListener("keydown", stepWithArrows);
   document.addEventListener("visibilitychange", updateWakeLock);
   window.addEventListener("hashchange", route);
   route();
