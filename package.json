@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "lint": "eslint --fix",
     "lint:check": "eslint",
-    "package:lint": "npx npm-package-json-lint ."
+    "package:lint": "npx npm-package-json-lint .",
+    "test": "node --test"
   },
   "devDependencies": {
     "eslint-config-plus-prettier": "6.0.1",

@@ -1,16 +1,18 @@
 # KnitThis
 
-A mobile-optimized web app for following knitting patterns step-by-step.
+A mobile-optimized web app for following knitting and crochet patterns step-by-step.
 
 ## Features
 
-- **Step-by-step guidance** - View one instruction at a time with Next/Previous navigation
-- **Progress tracking** - See your progress with a visual progress bar
-- **Overview mode** - View all steps with completed ones ticked, jump to any step
+- **Step-by-step guidance** - View one instruction at a time, with its stitch count, tip, photos and abbreviations. The left and right arrow keys go back and forward
+- **All steps** - Tick steps off in the full list, or jump to any of them. Ticking one ticks those before it, and unticking one unticks those after it. Repeats are shown once, with a button for each time round
+- **Progress tracking** - Ticks are saved on the device, for each pattern and size
+- **UK and US terms** - Switch any crochet pattern between them
+- **Photos** - One or more for a pattern, or for a step
+- **Time** - An estimate for each pattern, and how much is left
+- **Filters** - Find patterns by craft, level and time
 - **Size support** - Patterns can define multiple sizes with variable substitution
 - **Sections** - Organize patterns into logical sections (e.g., "Heel", "Toe")
-- **Repeat blocks** - Define instructions that repeat a configurable number of times
-- **Pattern metadata** - Display materials, gauge, abbreviations, and notes
 
 ## Project Structure
 
@@ -20,9 +22,15 @@ knitthis/
 ├── css/
 │   └── styles.css          # Mobile-first styles
 ├── js/
-│   └── app.js              # Pattern loader and step navigator
+│   ├── app.js              # The screens, and what their buttons do
+│   ├── pattern.js          # Turns a pattern into steps, and works out times
+│   ├── progress.js         # What's saved on the device
+│   └── terms.js            # Converts between US and UK crochet terms
 ├── patterns/
+│   ├── index.json          # The patterns to show
+│   ├── photos/             # Their photos
 │   └── sample-pattern.yaml # Example pattern
+├── test/                   # Tests, run with npm test
 ├── package.json
 └── README.md
 ```
@@ -114,17 +122,24 @@ sections:
 
 ### Pattern Schema
 
-| Field           | Type   | Description                         |
-| --------------- | ------ | ----------------------------------- |
-| `name`          | string | Pattern title                       |
-| `description`   | string | Short description                   |
-| `notes`         | string | Tips or notes before starting       |
-| `materials`     | list   | Required materials                  |
-| `gauge`         | object | `{ stitches, rows, unit }`          |
-| `abbreviations` | object | Key-value pairs of abbreviations    |
-| `sizes`         | list   | Size options with variables         |
-| `sections`      | list   | Named sections with instructions    |
-| `instructions`  | list   | Simple list (if not using sections) |
+| Field           | Type            | Description                                                             |
+| --------------- | --------------- | ----------------------------------------------------------------------- |
+| `name`          | string          | Pattern title                                                           |
+| `designer`      | string          | Who designed it, shown under the title as "by ..."                      |
+| `description`   | string          | Short description                                                       |
+| `craft`         | string          | `knitting` or `crochet`                                                 |
+| `terms`         | string          | The crochet terms the pattern is written in: `us` (the default) or `uk` |
+| `hours`         | number or range | How long it takes, like `0.5` or `2-3`                                  |
+| `photos`        | list            | Photos, with the cover first (see below)                                |
+| `skillLevel`    | string          | `Beginner`, `Easy`, `Intermediate`, `Advanced` or `Expert`              |
+| `techniques`    | list            | Techniques used                                                         |
+| `notes`         | string          | Tips or notes before starting                                           |
+| `materials`     | list            | Required materials                                                      |
+| `gauge`         | object          | `{ stitches, rows, unit }`                                              |
+| `abbreviations` | object          | Key-value pairs of abbreviations                                        |
+| `sizes`         | list            | Size options with variables                                             |
+| `sections`      | list            | Named sections with instructions                                        |
+| `instructions`  | list            | Simple list (if not using sections)                                     |
 
 ### Variables
 
@@ -151,16 +166,57 @@ instructions:
       - Purl one row
 ```
 
+Give a repeat a `name` to say what's being made each time, like "Tentacle 3 of 8":
+
+```yaml
+- repeat: 8
+  name: Tentacle
+  steps:
+    - ch 4
+```
+
+### Photos
+
+Put photos in `patterns/photos/`, then list them for the pattern, for a step, or both. Each needs an `alt`, which describes it for people who can't see it. The `caption` is optional.
+
+```yaml
+photos:
+  - file: octopus.jpg # The first is the cover
+    alt: The finished octopus from the front
+  - file: octopus-side.jpg
+    alt: The octopus from the side
+    caption: From the side
+
+instructions:
+  - Make a magic ring
+  - text: sc2tog 8 times # A step with photos has its instruction in text
+    photos:
+      - file: octopus-rnd-5.jpg
+        alt: The body after Rnd 5
+```
+
+### Names, Stitch Counts and Tips
+
+These parts of an instruction get their own place on the screen:
+
+```yaml
+- "**Rnd 5**|sc2tog 8 times **[8 sts]** -- *Tip: use invisible decreases*"
+```
+
+- `**Rnd 5**|` at the start is the step's name (as is `Row 1:`)
+- `**[8 sts]**` at the end is the stitch count
+- `-- *...*` at the very end is a tip
+
 ### Text Formatting
 
 Instructions support markdown-style formatting for emphasis and layout:
 
-| Syntax     | Result                         |
-| ---------- | ------------------------------ |
-| `**text**` | **Bold** (highlighted in blue) |
-| `*text*`   | _Italic_                       |
-| `\|`       | Line break                     |
-| `--`       | Horizontal divider             |
+| Syntax     | Result     |
+| ---------- | ---------- |
+| `**text**` | **Bold**   |
+| `*text*`   | _Italic_   |
+| `\|`       | Line break |
+| `--`       | Line break |
 
 Example with left/right variations:
 

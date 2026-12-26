@@ -1,6 +1,14 @@
-name: Cute Heart (crochet)
+name: Cute Heart
 description: An easy to make crochet heart. Can be made in any size and colour.
-notes: This is US terminology. The heart is worked in the round from the middle out.
+notes: The heart is worked in the round from the middle out.
+
+craft: crochet
+terms: us
+hours: 0.5
+
+photos:
+  - file: cute-heart.svg
+    alt: Drawing of a red crochet heart
 
 skillLevel: Easy
 

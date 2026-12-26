@@ -1,613 +1,775 @@
-// Pattern list (loaded dynamically from patterns/index.json)
-let PATTERNS = [];
+import { buildSteps, formatHours, formatTimeLeft, timeSpan } from "./pattern.js";
+import {
+  clearProgress,
+  doneUpTo,
+  loadKit,
+  loadProgress,
+  loadSettings,
+  resumeAt,
+  saveKit,
+  saveProgress,
+  saveSettings,
+} from "./progress.js";
+import { convertTerms } from "./terms.js";
 
-// App state
-let currentPatternFile = null;
-let currentPattern = null;
-let currentSize = null;
-let currentSizeIndex = 0;
-let flattenedSteps = [];
-let currentStepIndex = 0;
-let completedSteps = new Set();
+const $ = (id) => document.getElementById(id);
 
-// Storage key prefix
-const STORAGE_KEY = "knitthis_progress_";
+// The patterns in patterns/index.json, as { file, slug, pattern }
+let patterns = [];
 
-// DOM Elements
-const views = {
-  patternList: document.getElementById("pattern-list-view"),
-  patternInfo: document.getElementById("pattern-info-view"),
-  step: document.getElementById("step-view"),
-  overview: document.getElementById("overview-view"),
+// The slugs of any that couldn't be loaded
+const failed = new Set();
+
+// The pattern that's open: its steps, which are ticked (by id) and which one
+// you're on. `at` is steps.length once you've finished.
+let project = null;
+
+// The view that's showing, from the URL
+let view = "home";
+
+// What the reader has picked on the pattern list
+let filters = { craft: "", level: "", time: "" };
+
+// The front page's demo, whose ticks aren't saved
+const DEMO = [
+  { name: "Rnd 2", text: "2 sc in each st around", done: true },
+  { name: "Rnd 3", text: "sc in each st around", done: false },
+  { name: "Rnd 5", text: "sc2tog 8 times", done: false },
+];
+
+const settings = { terms: null, awake: false, ...loadSettings() };
+
+// ---------------------------------------------------------------------------
+// Text
+
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function writtenIn(pattern) {
+  return pattern?.terms === "uk" ? "uk" : "us";
+}
+
+// The terms to show a crochet pattern in: the reader's choice, or the pattern's own
+function shownTerms(pattern) {
+  return settings.terms || writtenIn(pattern);
+}
+
+// Escape text and, for crochet, put it into the reader's terms
+function say(text, pattern = project?.pattern) {
+  if (pattern?.craft !== "crochet") return escapeHtml(text);
+  return escapeHtml(convertTerms(text ?? "", writtenIn(pattern), shownTerms(pattern)));
+}
+
+// The same, for instructions, with **bold** and *italic*
+function format(text) {
+  return (
+    say(text)
+      // Keep stitch names like ch-2 on one line
+      .replace(/\b([a-z]+-\d+)\b/gi, '<span class="klods-nowrap">$1</span>')
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+  );
+}
+
+// An instruction without its formatting, for screen readers' labels
+function plain(step) {
+  return say(step.name || step.lines.join(", ")).replace(/\*/g, "");
+}
+
+// ---------------------------------------------------------------------------
+// Pieces shared by the views
+
+const ICONS = {
+  // A hook as you hold it in your right hand, with a curled tip, a thin neck and a thicker handle
+  crochet:
+    '<g transform="rotate(-45 12 12)" fill="currentColor" stroke-width="0.8"><path d="M11 20V5C11 1.5 12 -1 13.8 -1C16.2 -1 17.6 1.2 17.2 3.6C17 5 16.3 6.3 15.3 7.2C15.3 5.7 14.7 4.7 13.2 4.2V20Z" /><rect x="10.2" y="12.3" width="3.8" height="13.2" rx="1.9" /></g>',
+  // Two needles, crossed, with their points at the top
+  knitting:
+    '<path d="M4.5 19.5L20 4M19.5 19.5L4 4" /><circle cx="4.5" cy="19.5" r="1.6" fill="currentColor" /><circle cx="19.5" cy="19.5" r="1.6" fill="currentColor" />',
+  clock: '<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" />',
 };
 
-// Utility: Load YAML file
-async function loadYAML(filePath) {
-  const response = await fetch(filePath);
-  const text = await response.text();
-  return jsyaml.load(text);
+function icon(name) {
+  return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">${ICONS[name]}</svg>`;
 }
 
-// Storage functions
-function getProgressKey() {
-  const sizeName = currentSize?.name || "default";
-  return `${STORAGE_KEY}${currentPatternFile}_${sizeName}`;
+const CRAFTS = { knitting: "Knitting", crochet: "Crochet" };
+
+function craftTag(pattern) {
+  const label = CRAFTS[pattern.craft];
+  return label ? `<span class="craft craft--${pattern.craft}">${icon(pattern.craft)}${label}</span>` : "";
 }
 
-function saveProgress() {
-  const data = {
-    stepIndex: currentStepIndex,
-    completedSteps: Array.from(completedSteps),
-    sizeIndex: currentSizeIndex,
-    lastUpdated: Date.now(),
+function timeTag(pattern) {
+  const time = formatHours(pattern.hours);
+  return time ? `<span class="time">${icon("clock")}${time}</span>` : "";
+}
+
+function progressBar(done, total, label) {
+  return `<progress class="klods-progress" value="${done}" max="${total}" aria-label="${escapeHtml(label)}"></progress>`;
+}
+
+function termsSwitch(pattern) {
+  if (pattern.craft !== "crochet") return "";
+  const options = ["us", "uk"].map(
+    (terms) => `
+      <label class="klods-segmented__option">
+        <input class="klods-segmented__input" type="radio" name="terms" value="${terms}" data-change="terms" data-key="terms-${terms}"
+          ${shownTerms(pattern) === terms ? "checked" : ""} />${terms.toUpperCase()}
+      </label>`
+  );
+  return `
+    <fieldset class="terms">
+      <legend class="klods-sr-only">Crochet terms</legend>
+      <span class="terms__label" aria-hidden="true">Crochet terms</span>
+      <div class="klods-segmented">${options.join("")}</div>
+    </fieldset>`;
+}
+
+function photoUrl(photo) {
+  return `patterns/photos/${encodeURIComponent(photo.file)}`;
+}
+
+function gallery(photos) {
+  if (!photos?.length) return "";
+  const items = photos.map(
+    (photo) => `
+      <figure class="photo">
+        <button type="button" class="photo__button" data-action="photo" data-src="${photoUrl(photo)}"
+          data-alt="${escapeHtml(photo.alt)}" data-caption="${say(photo.caption)}">
+          <img src="${photoUrl(photo)}" alt="${escapeHtml(photo.alt)}" />
+          <span class="klods-sr-only">See it larger</span>
+        </button>
+        ${photo.caption ? `<figcaption>${say(photo.caption)}</figcaption>` : ""}
+      </figure>`
+  );
+  return `<div class="gallery">${items.join("")}</div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Projects and their progress
+
+function openProject(entry, sizeIndex) {
+  const { file, pattern } = entry;
+  const sizes = pattern.sizes || [];
+  const index = sizes[sizeIndex] ? sizeIndex : 0;
+  const size = sizes[index] || {};
+  const { steps, sections } = buildSteps(pattern, size);
+  const saved = loadProgress(file, size, steps);
+  return {
+    ...entry,
+    sizes,
+    sizeIndex: index,
+    size,
+    steps,
+    sections,
+    done: saved?.done || new Set(),
+    at: saved?.at ?? 0,
+    lastUpdated: saved?.lastUpdated || 0,
   };
-  localStorage.setItem(getProgressKey(), JSON.stringify(data));
 }
 
-function loadProgress() {
-  const data = localStorage.getItem(getProgressKey());
-  if (data) {
-    const parsed = JSON.parse(data);
-    currentStepIndex = parsed.stepIndex || 0;
-    completedSteps = new Set(parsed.completedSteps || []);
-    return true;
+function isDone(index) {
+  return project.done.has(project.steps[index].id);
+}
+
+function save() {
+  saveProgress(project.file, project.size, project.sizeIndex, project.steps, project);
+}
+
+// Tick the first so many steps, and go to the one after them
+function setDone(count) {
+  project.done = doneUpTo(project.steps, count);
+  project.at = count;
+  save();
+}
+
+// Every size of a pattern that's been started
+function startedProjects(entry) {
+  const sizes = entry.pattern.sizes?.length ? entry.pattern.sizes : [{}];
+  return sizes.map((_, index) => openProject(entry, index)).filter((p) => p.done.size > 0);
+}
+
+function stepLabel(p) {
+  return p.done.size >= p.steps.length ? "Finished" : `Step ${Math.min(p.at + 1, p.steps.length)} of ${p.steps.length}`;
+}
+
+// ---------------------------------------------------------------------------
+// Front page
+
+function renderHome() {
+  const current = patterns
+    .flatMap(startedProjects)
+    .filter((p) => p.done.size < p.steps.length)
+    .sort((a, b) => b.lastUpdated - a.lastUpdated)[0];
+  const timeLeft = current && formatTimeLeft(current.pattern.hours, current.done.size, current.steps.length);
+
+  const carryOn = !current
+    ? ""
+    : `
+      <section class="carry-on">
+        <div class="carry-on__progress">
+          <h2>Carry on with your ${escapeHtml(current.pattern.name)}</h2>
+          <p class="quiet">${[stepLabel(current), timeLeft].filter(Boolean).join(" · ")}</p>
+          ${progressBar(current.done.size, current.steps.length, "Your progress")}
+        </div>
+        <a class="klods-button klods-button--primary klods-button--lg" href="${projectUrl(current, "step")}">Continue</a>
+      </section>`;
+
+  const tile = (craft, title) => {
+    const count = patterns.filter(({ pattern }) => pattern.craft === craft).length;
+    return `
+      <a class="tile tile--${craft}" href="#/patterns?craft=${craft}">
+        ${icon(craft)}
+        <span><span class="tile__title">${title}</span>${count} ${craft} ${count === 1 ? "pattern" : "patterns"}</span>
+      </a>`;
+  };
+
+  const demo = { craft: "crochet", terms: "us" };
+  $("home-view").innerHTML = `
+    <section class="hero">
+      <div class="hero__inner">
+        <div class="hero__text">
+          <h1>Follow a pattern without losing your place</h1>
+          <p>Knitting and crochet patterns, one step at a time. Tick off each step as you make it, and pick up where you left off.</p>
+          <a class="klods-button klods-button--primary klods-button--lg" href="#/patterns">Choose a pattern</a>
+        </div>
+        <img class="hero__image" src="patterns/photos/crochet-octopus-group.jpg" alt="Five fluffy crochet octopuses in mint, pink, blue, lilac and yellow" />
+      </div>
+    </section>
+    <div class="home">
+      ${carryOn}
+      <section>
+        <h2>What are you making with?</h2>
+        <div class="tiles">${tile("knitting", "Two needles")}${tile("crochet", "One hook")}</div>
+      </section>
+      <section class="try">
+        <div class="try__points">
+          <h2>Try a few rounds</h2>
+          <div><h3>Tick as you go</h3><p class="quiet">Your ticks are saved on this device, so you can stop whenever you like.</p></div>
+          <div><h3>Read it in your own terms</h3><p class="quiet">Switch any crochet pattern between US and UK terms.</p></div>
+          <div><h3>Know what you’re in for</h3><p class="quiet">See the level and roughly how long it takes before you start.</p></div>
+        </div>
+        <div class="demo">
+          ${termsSwitch(demo)}
+          ${DEMO.map(
+            (row, i) => `
+              <label class="demo__row${row.done ? " is-done" : ""}">
+                <input type="checkbox" data-change="demo" data-index="${i}" data-key="demo-${i}" ${row.done ? "checked" : ""} />
+                <span><strong>${row.name}</strong> ${say(row.text, demo)}</span>
+              </label>`
+          ).join("")}
+        </div>
+      </section>
+    </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Pattern list
+
+const LEVELS = ["Beginner", "Easy", "Intermediate", "Advanced", "Expert"];
+const TIMES = { evening: "An evening", weekend: "A weekend", weeks: "A few weeks" };
+
+function filterValues({ pattern }) {
+  return { craft: pattern.craft, level: String(pattern.skillLevel ?? "").toLowerCase(), time: timeSpan(pattern.hours) };
+}
+
+function filterRow(key, label, options) {
+  // Only offer what there are patterns for
+  const used = Object.entries(options).filter(([value]) => patterns.some((p) => filterValues(p)[key] === value));
+  const buttons = [["", "All"], ...used].map(
+    ([value, text]) => `
+      <button type="button" class="chip" data-action="filter" data-filter="${key}" data-value="${value}"
+        data-key="${key}-${value}" aria-pressed="${filters[key] === value}">${text}</button>`
+  );
+  return `<div class="filters__row" role="group" aria-label="${label}"><span aria-hidden="true">${label}</span>${buttons.join("")}</div>`;
+}
+
+function patternCard(entry) {
+  const { pattern } = entry;
+  const cover = pattern.photos?.[0];
+  const started = startedProjects(entry).map((p) => {
+    const size = p.sizes.length > 1 ? `${escapeHtml(p.size.name)}: ` : "";
+    const finished = p.done.size >= p.steps.length;
+    return `
+      <div class="pattern-card__progress">
+        <span>${size}${stepLabel(p)}</span>
+        ${finished ? "" : `<a class="klods-button klods-button--primary" href="${projectUrl(p, "step")}">Continue<span class="klods-sr-only"> ${escapeHtml(pattern.name)}</span></a>`}
+      </div>`;
+  });
+  return `
+    <article class="pattern-card">
+      ${
+        cover
+          ? `<img class="pattern-card__cover" src="${photoUrl(cover)}" alt="${escapeHtml(cover.alt)}" />`
+          : `<div class="pattern-card__cover pattern-card__cover--none">${ICONS[pattern.craft] ? icon(pattern.craft) : ""}</div>`
+      }
+      <div class="facts">${craftTag(pattern)}<strong>${escapeHtml(pattern.skillLevel)}</strong></div>
+      <div>
+        <h2><a href="${projectUrl(entry, "about")}">${escapeHtml(pattern.name)}</a></h2>
+        ${pattern.designer ? `<p class="byline">by ${escapeHtml(pattern.designer)}</p>` : ""}
+      </div>
+      <p class="quiet">${escapeHtml(pattern.description)}</p>
+      ${timeTag(pattern)}
+      ${started.join("")}
+    </article>`;
+}
+
+function renderPatterns() {
+  const shown = patterns.filter((entry) => {
+    const values = filterValues(entry);
+    return Object.keys(filters).every((key) => !filters[key] || filters[key] === values[key]);
+  });
+  const filtered = Object.values(filters).some(Boolean);
+  const levels = Object.fromEntries(LEVELS.map((level) => [level.toLowerCase(), level]));
+
+  $("patterns-view").innerHTML = `
+    <h1>Patterns</h1>
+    <section class="filters" aria-label="Filter patterns">
+      ${filterRow("craft", "Craft", CRAFTS)}${filterRow("level", "Level", levels)}${filterRow("time", "Time", TIMES)}
+    </section>
+    <div class="patterns__count">
+      <p>${shown.length} ${shown.length === 1 ? "pattern" : "patterns"}</p>
+      ${filtered ? '<button type="button" class="klods-button" data-action="clear-filters">Clear filters</button>' : ""}
+    </div>
+    ${failed.size ? `<p>${failed.size} ${failed.size === 1 ? "pattern" : "patterns"} couldn’t be loaded. ${RETRY}</p>` : ""}
+    ${shown.length || !filtered ? "" : "<p>No patterns match those filters yet. Clear them to see them all.</p>"}
+    <div class="patterns__grid">${shown.map(patternCard).join("")}</div>`;
+}
+
+function patternsUrl() {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString();
+  return `#/patterns${query ? `?${query}` : ""}`;
+}
+
+// ---------------------------------------------------------------------------
+// About
+
+function materialText(material) {
+  if (typeof material === "string") return material;
+  return `${material.name}${material.amount ? `: ${material.amount}` : ""}${material.type ? ` (${material.type})` : ""}`;
+}
+
+function renderAbout() {
+  const { file, pattern, sizes, sizeIndex, done } = project;
+  const [cover, ...photos] = pattern.photos || [];
+  const kit = loadKit(file);
+  const section = (title, body) => `<section><h2>${title}</h2>${body}</section>`;
+
+  const size =
+    sizes.length > 1
+      ? `<div class="klods-field">
+          <label class="klods-label" for="size-select">Size</label>
+          <div class="klods-select-wrapper">
+            <select id="size-select" class="klods-select" data-change="size" data-key="size">
+              ${sizes.map((s, i) => `<option value="${i}" ${i === sizeIndex ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
+            </select>
+          </div>
+        </div>`
+      : "";
+
+  const materials = (pattern.materials || []).map(materialText).map(
+    (material, i) => `
+      <label class="check">
+        <input type="checkbox" data-change="kit" data-material="${escapeHtml(material)}" data-key="kit-${i}" ${kit.has(material) ? "checked" : ""} />
+        <span>${escapeHtml(material)}</span>
+      </label>`
+  );
+
+  const abbreviations = Object.entries(pattern.abbreviations || {}).map(
+    ([short, meaning]) => `<dt>${say(short)}</dt><dd>${say(meaning)}</dd>`
+  );
+
+  $("project-view").innerHTML = `
+    ${cover ? `<img class="about__cover" src="${photoUrl(cover)}" alt="${escapeHtml(cover.alt)}" />` : ""}
+    <div class="about">
+      ${gallery(photos)}
+      <div class="about__intro">
+        <div class="facts">${craftTag(pattern)}<strong>${escapeHtml(pattern.skillLevel)}</strong>${timeTag(pattern)}</div>
+        <p>${escapeHtml(pattern.description)}</p>
+      </div>
+      ${size}
+      ${termsSwitch(pattern)}
+      ${materials.length ? section("Gather your things", `<div>${materials.join("")}</div>`) : ""}
+      ${pattern.gauge ? section("Gauge", `<p>${escapeHtml(pattern.gauge.stitches)} sts × ${escapeHtml(pattern.gauge.rows)} rows = ${escapeHtml(pattern.gauge.unit || "10cm")}</p>`) : ""}
+      ${pattern.notes ? section("Good to know", `<p>${say(pattern.notes)}</p>`) : ""}
+      ${pattern.techniques?.length ? section("Techniques you’ll use", `<ul>${pattern.techniques.map((t) => `<li>${say(t)}</li>`).join("")}</ul>`) : ""}
+      ${abbreviations.length ? section("Abbreviations", `<dl class="abbreviations">${abbreviations.join("")}</dl>`) : ""}
+      ${done.size || project.at > 0 ? '<button type="button" class="klods-button klods-button--ghost klods-button--danger" data-action="reset">Start again from step 1</button>' : ""}
+    </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// All steps
+
+function stepText(step) {
+  const name = step.name ? `<strong>${say(step.name)}</strong> ` : "";
+  const count = step.count ? ` <strong class="klods-nowrap">[${say(step.count)}]</strong>` : "";
+  const tip = step.tip ? ` <span class="quiet">${format(step.tip)}</span>` : "";
+  return name + step.lines.map(format).join("<br />") + count + tip;
+}
+
+function stepRow(index) {
+  const step = project.steps[index];
+  const done = isDone(index);
+  const current = index === project.at;
+  return `
+    <li class="step-row${done ? " is-done" : ""}${current ? " is-current" : ""}"${current ? ' aria-current="step"' : ""}>
+      <label class="step-row__tick">
+        <input type="checkbox" data-change="tick" data-index="${index}" data-key="tick-${index}" ${done ? "checked" : ""}
+          aria-label="Done: ${plain(step)}" />
+      </label>
+      <button type="button" class="step-row__text" data-action="open-step" data-index="${index}" data-key="open-${index}">${stepText(step)}</button>
+    </li>`;
+}
+
+// A repeat is shown once, with a numbered button to tick for each time round
+function repeatBlock({ repeat, total, rounds }) {
+  const roundDone = rounds.map((round) => round.every(isDone));
+  const current = rounds.findIndex((round) => round.includes(project.at));
+  // Open a step at the round you're on
+  const open = current >= 0 ? current : Math.max(0, roundDone.indexOf(false));
+  const chips = rounds.map(
+    (round, i) => `
+      <button type="button" class="round${i === current ? " is-current" : ""}" data-action="tick-round" data-count="${roundDone[i] ? round[0] : round.at(-1) + 1}"
+        data-key="round-${round[0]}" aria-pressed="${roundDone[i]}" aria-label="${say(repeat)} ${i + 1} done">${i + 1}</button>`
+  );
+  return `
+    <li class="repeat"${current >= 0 ? ' aria-current="step"' : ""}>
+      <strong>Do this ${total} ${total === 1 ? "time" : "times"}, ticking each one off</strong>
+      <ol>${rounds[0].map((_, i) => `<li><button type="button" class="repeat__step" data-action="open-step" data-index="${rounds[open][i]}">${stepText(project.steps[rounds[open][i]])}</button></li>`).join("")}</ol>
+      <div class="repeat__rounds">${chips.join("")}</div>
+    </li>`;
+}
+
+function renderSteps() {
+  const { steps, sections, done, pattern } = project;
+  $("project-view").innerHTML = `
+    <div class="steps">
+      <div class="steps__progress">
+        <div><strong>${done.size} of ${steps.length} done</strong><span class="quiet">${formatTimeLeft(pattern.hours, done.size, steps.length)}</span></div>
+        ${progressBar(done.size, steps.length, "Progress")}
+      </div>
+      ${termsSwitch(pattern)}
+      ${sections
+        .map(
+          ({ name, items, indexes }) => `
+            <section>
+              <div class="steps__heading">
+                <h2>${say(name) || "Instructions"}</h2>
+                <span class="quiet">${indexes.filter(isDone).length} of ${indexes.length}</span>
+              </div>
+              <ol class="steps__list">${items.map((item) => (item.rounds ? repeatBlock(item) : stepRow(item.step))).join("")}</ol>
+            </section>`
+        )
+        .join("")}
+    </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// One step
+
+// Too common to explain on every step
+const EVERYDAY = new Set(["st", "sts", "rnd", "rnds", "rep"]);
+
+// The abbreviations a step uses
+function stepHelp(step) {
+  const text = step.lines.join(" ");
+  return Object.entries(project.pattern.abbreviations || {}).filter(([short]) => {
+    if (EVERYDAY.has(short.toLowerCase())) return false;
+    // A stitch can come straight after a number, like 3dc, and k also covers k2, for "knit 2"
+    const number = short.length === 1 ? "\\d*" : "";
+    return new RegExp(`(?<![A-Za-z])${short.replace(/[^\w\s-]/g, "\\$&")}${number}\\b`, "i").test(text);
+  });
+}
+
+function renderFinished() {
+  const { pattern, steps } = project;
+  const cover = pattern.photos?.[0];
+  return `
+    <div class="step">
+      <div class="step__content">
+        ${cover ? `<img class="step__finished" src="${photoUrl(cover)}" alt="${escapeHtml(cover.alt)}" />` : ""}
+        <h2 class="step__done-title">You made it: ${escapeHtml(pattern.name)}!</h2>
+        <p>All ${steps.length} steps are ticked.</p>
+      </div>
+    </div>`;
+}
+
+function renderStep() {
+  const { pattern, steps, done, at } = project;
+  const step = steps[at];
+  if (!step) {
+    $("project-view").innerHTML = renderFinished();
+    return;
   }
-  return false;
+
+  const place = step.repeat ? `${step.repeat.name} ${step.repeat.current} of ${step.repeat.total}` : step.section;
+  const long = step.lines.join(" ").length > 90;
+  $("project-view").innerHTML = `
+    <div class="step">
+      ${termsSwitch(pattern)}
+      <div class="step__content">
+        <div class="step__where">
+          <span>Step ${at + 1} of ${steps.length}${isDone(at) ? ", ticked" : ""}</span>
+          <span>${formatTimeLeft(pattern.hours, done.size, steps.length)}</span>
+        </div>
+        <h2 class="step__name">${[step.name, place]
+          .filter(Boolean)
+          .map((text) => say(text))
+          .join(" · ")}</h2>
+        <div class="step__lines${long ? " step__lines--long" : ""}">${step.lines.map((line) => `<p>${format(line)}</p>`).join("")}</div>
+        ${step.count ? `<p>You should have <strong class="step__count">${say(step.count)}</strong></p>` : ""}
+        ${step.tip ? `<p class="quiet">${format(step.tip)}</p>` : ""}
+        ${gallery(step.photos)}
+        ${stepHelp(step)
+          .map(([short, meaning]) => `<p class="step__help"><strong>${say(short)}</strong> means ${say(meaning)}</p>`)
+          .join("")}
+      </div>
+      ${"wakeLock" in navigator ? `<label class="check"><input type="checkbox" data-change="awake" data-key="awake" ${settings.awake ? "checked" : ""} /><span>Keep my screen on</span></label>` : ""}
+    </div>`;
 }
 
-function clearProgress() {
-  localStorage.removeItem(getProgressKey());
-}
-
-function getAllProgress() {
-  const progress = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key.startsWith(STORAGE_KEY)) {
-      const data = JSON.parse(localStorage.getItem(key));
-      // Extract pattern file from key
-      const patternKey = key.replace(STORAGE_KEY, "");
-      progress[patternKey] = data;
-    }
+function finishStep() {
+  if (isDone(project.at)) {
+    // Reading back over a step: go forward without changing the ticks
+    project.at += 1;
+    save();
+  } else {
+    setDone(project.at + 1);
   }
-  return progress;
 }
 
-// The views inside a pattern, which share its header and tabs
-const PATTERN_VIEWS = ["patternInfo", "overview", "step"];
+// ---------------------------------------------------------------------------
+// The buttons at the bottom of a pattern
 
-// Show a view, hide others
-function showView(viewName) {
-  Object.values(views).forEach((v) => v.classList.add("hidden"));
-  views[viewName].classList.remove("hidden");
+function renderBar() {
+  const { steps, done, at } = project;
+  const button = (action, label, primary = true) =>
+    `<button type="button" class="klods-button klods-button--lg${primary ? " klods-button--primary" : ""}" data-action="${action}" data-key="${action}">${label}</button>`;
 
-  const inPattern = PATTERN_VIEWS.includes(viewName);
-  document.getElementById("pattern-header").classList.toggle("hidden", !inPattern);
-  document.querySelectorAll(".pattern-tabs [data-view]").forEach((tab) => {
-    const active = tab.dataset.view === viewName;
+  if (view === "step") {
+    const last = at === steps.length - 1;
+    const forward =
+      at >= steps.length
+        ? button("all-steps", "See all steps")
+        : button("next", isDone(at) ? "Next step" : last ? "Done, finish" : "Done, next step");
+    $("project-bar").innerHTML =
+      `<div class="project__buttons">${at > 0 ? button("back", "Back", false) : ""}${forward}</div>`;
+    return;
+  }
+
+  const target = resumeAt(project);
+  const next =
+    target >= steps.length
+      ? "See it finished"
+      : `${done.size || target ? "Continue from" : "Start"} step ${target + 1}`;
+  $("project-bar").innerHTML = `<div class="project__buttons">${button("continue", next)}</div>`;
+}
+
+function renderProject() {
+  const { pattern, sizes, size, steps, at } = project;
+  $("project").dataset.craft = pattern.craft || "";
+  $("project-title").textContent = pattern.name;
+  $("project-designer").textContent = pattern.designer ? `by ${pattern.designer}` : "";
+  $("project-size").textContent = sizes.length > 1 ? size.name : "";
+  $("step-tab").textContent = at >= steps.length ? "Finished" : `Step ${at + 1}`;
+  document.querySelectorAll(".project__tabs [data-view]").forEach((tab) => {
+    const active = tab.dataset.view === view;
+    tab.href = projectUrl(project, tab.dataset.view);
     tab.classList.toggle("klods-tabs__tab--active", active);
     if (active) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   });
-
-  // The footer is only on the home page
-  document.getElementById("site-footer").classList.toggle("hidden", viewName !== "patternList");
-  window.scrollTo(0, 0);
+  ({ about: renderAbout, steps: renderSteps, step: renderStep })[view]();
+  renderBar();
 }
 
-// The pattern's name and size, above the tabs
-function renderPatternHeader() {
-  document.getElementById("pattern-title").textContent = currentPattern?.name || "";
-  document.getElementById("pattern-size").textContent = currentSize?.name || "";
+// ---------------------------------------------------------------------------
+// Drawing, and responding
+
+const RETRY = '<button type="button" class="klods-button" data-action="retry">Try again</button>';
+
+function renderError() {
+  $("error-view").innerHTML = `
+    <h1>${patterns.length ? "This pattern couldn’t be loaded" : "The patterns couldn’t be loaded"}</h1>
+    <p>Check your connection, then try again. Your ticks are safe on this device.</p>
+    <p>${RETRY}</p>`;
 }
 
-// The third tab says which step you're on, or that you've finished
-function updateStepTab() {
-  const done = flattenedSteps.length > 0 && currentStepIndex >= flattenedSteps.length;
-  document.getElementById("step-tab").textContent = done ? "Finished" : `Step ${currentStepIndex + 1}`;
+// Tell screen readers what changed. They only read out changes to an element
+// that was already on the page, so this one stays while the screens are redrawn.
+function announce() {
+  const parts = {
+    patterns: "#patterns-view .patterns__count p",
+    error: "#error-view h1",
+    steps: ".steps__progress strong",
+    step: ".step__where span:first-child, .step__name, .step__lines p, .step__count, .step__done-title",
+  }[view];
+  const text = parts ? [...document.querySelectorAll(parts)].map((part) => part.textContent).join(". ") : "";
+  if ($("announcer").textContent !== text) $("announcer").textContent = text;
 }
 
-// Pick up the saved progress for this pattern and size, or start at the beginning
-function loadSavedState() {
-  flattenPattern();
-  if (!loadProgress()) {
-    currentStepIndex = 0;
-    completedSteps.clear();
-  }
+// Draw the view again, keeping the keyboard where it was
+function render() {
+  const key = document.activeElement?.dataset?.key;
+  if (view === "home") renderHome();
+  else if (view === "patterns") renderPatterns();
+  else if (view === "error") renderError();
+  else renderProject();
+  announce();
+  if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
 
-function escapeHtml(text) {
-  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-// The skill level, as a klods badge, coloured from easiest to hardest
-const SKILL_BADGES = {
-  beginner: "success",
-  easy: "info",
-  intermediate: "warning",
-  advanced: "danger",
-  expert: "accent",
+const ACTIONS = {
+  // A reload also fetches anything else that failed, like the YAML reader
+  retry: () => location.reload(),
+  filter({ filter, value }) {
+    filters[filter] = value;
+    history.replaceState(null, "", patternsUrl());
+    render();
+  },
+  "clear-filters"() {
+    filters = { craft: "", level: "", time: "" };
+    history.replaceState(null, "", patternsUrl());
+    render();
+  },
+  photo({ src, alt, caption }) {
+    $("photo-large").src = src;
+    $("photo-large").alt = alt;
+    $("photo-caption").textContent = caption;
+    $("photo-dialog").showModal();
+  },
+  reset() {
+    if (!confirm("Start again? Your ticks for this project will be cleared.")) return;
+    clearProgress(project.file, project.size);
+    project = openProject(project, project.sizeIndex);
+    render();
+  },
+  "open-step"({ index }) {
+    project.at = Number(index);
+    save();
+    go(projectUrl(project, "step"));
+  },
+  "tick-round"({ count }) {
+    setDone(Number(count));
+    render();
+  },
+  continue() {
+    project.at = resumeAt(project);
+    go(projectUrl(project, "step"));
+  },
+  "all-steps": () => go(projectUrl(project, "steps")),
+  next() {
+    finishStep();
+    render();
+    window.scrollTo(0, 0);
+  },
+  back() {
+    project.at -= 1;
+    save();
+    render();
+    window.scrollTo(0, 0);
+  },
 };
 
-function skillBadge(skillLevel) {
-  if (skillLevel === undefined || skillLevel === null || skillLevel === "") return "";
-  const level = String(skillLevel);
-  const variant = SKILL_BADGES[level.toLowerCase().trim()];
-  const modifier = variant ? ` klods-badge--${variant}` : "";
-  return `<span class="klods-badge${modifier}">${escapeHtml(level)}</span>`;
+const CHANGES = {
+  terms(input) {
+    settings.terms = input.value;
+    saveSettings(settings);
+    render();
+  },
+  awake(input) {
+    settings.awake = input.checked;
+    saveSettings(settings);
+    updateWakeLock();
+  },
+  demo(input) {
+    DEMO[input.dataset.index].done = input.checked;
+    render();
+  },
+  tick(input) {
+    const index = Number(input.dataset.index);
+    setDone(input.checked ? index + 1 : index);
+    render();
+  },
+  kit(input) {
+    const kit = loadKit(project.file);
+    kit[input.checked ? "add" : "delete"](input.dataset.material);
+    saveKit(project.file, kit);
+  },
+  size(input) {
+    project = openProject(project, Number(input.value));
+    // Keep the size in the URL, without adding a step to the history
+    history.replaceState(null, "", projectUrl(project, "about"));
+    render();
+  },
+};
+
+// The left and right arrows do the same as Back and Done
+// (when the keyboard is on US and UK, up and down still choose between them)
+function stepWithArrows(event) {
+  const action = { ArrowLeft: "back", ArrowRight: "next" }[event.key];
+  if (!action || view !== "step" || $("photo-dialog").open) return;
+  // Alt or Cmd with an arrow is the browser's own back and forward, and
+  // holding an arrow down shouldn't tick a whole row of steps
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+  // Only when the button is there: there's no Back on the first step
+  if (!document.querySelector(`#project-bar [data-action="${action}"]`)) return;
+
+  event.preventDefault();
+  ACTIONS[action]();
 }
 
-// Cache for pattern metadata
-const patternCache = {};
+// Keep the screen on while following a step, if asked to
+let wakeLock = null;
+let askingForWakeLock = false;
 
-// Load pattern metadata (lightweight, just for list display)
-async function loadPatternMetadata(file) {
-  if (patternCache[file]) return patternCache[file];
+function wantsWakeLock() {
+  return settings.awake && view === "step" && document.visibilityState === "visible";
+}
+
+async function updateWakeLock() {
+  if (!wantsWakeLock()) {
+    wakeLock?.release();
+    wakeLock = null;
+    return;
+  }
+  // Only ever hold one
+  if (askingForWakeLock || (wakeLock && !wakeLock.released)) return;
+
+  askingForWakeLock = true;
   try {
-    const pattern = await loadYAML(`patterns/${file}`);
-    patternCache[file] = pattern;
-    return pattern;
-  } catch (e) {
-    console.error("Failed to load pattern metadata:", file, e);
-    return null;
+    const lock = await navigator.wakeLock?.request("screen");
+    // It might not be wanted any more by the time we get it
+    if (wantsWakeLock()) wakeLock = lock;
+    else lock?.release();
+  } catch (error) {
+    // Phones refuse this when the battery is low
+    console.warn("Couldn't keep the screen on:", error);
+  } finally {
+    askingForWakeLock = false;
   }
 }
 
-// Render pattern list
-async function renderPatternList() {
-  const container = document.getElementById("pattern-list");
-  const allProgress = getAllProgress();
-
-  // Load all pattern metadata
-  const patternData = await Promise.all(
-    PATTERNS.map(async (p) => ({
-      ...p,
-      metadata: await loadPatternMetadata(p.file),
-    }))
-  );
-
-  container.innerHTML = patternData
-    .map((p) => {
-      // Check if there's any saved progress for this pattern
-      const progressKeys = Object.keys(allProgress).filter((k) => k.startsWith(p.file));
-      let progressHtml = "";
-
-      if (progressKeys.length > 0) {
-        progressKeys.forEach((key) => {
-          const prog = allProgress[key];
-          const sizeName = key.replace(p.file + "_", "");
-          const stepNum = prog.stepIndex + 1;
-          progressHtml += `
-                    <div class="klods-card__footer">
-                        <span class="progress-text">${sizeName}: Step ${stepNum}</span>
-                        <button type="button" class="klods-button klods-button--primary klods-button--sm resume-btn" data-file="${p.file}" data-size-index="${prog.sizeIndex}">Resume</button>
-                    </div>
-                `;
-        });
-      }
-
-      // Description
-      const description = p.metadata?.description || "Tap to view pattern";
-
-      return `
-            <article class="klods-card klods-card--clickable pattern-card">
-                <div class="pattern-card__header">
-                    <h2 class="klods-card__title pattern-card__title">
-                        <button type="button" class="klods-card__link" data-file="${p.file}">${p.metadata?.name || p.name}</button>
-                    </h2>
-                    ${skillBadge(p.metadata?.skillLevel)}
-                </div>
-                <p class="klods-muted klods-line-clamp-2 pattern-card__description">${description}</p>
-                ${progressHtml}
-            </article>
-        `;
-    })
-    .join("");
-
-  // The card's title button, which covers the whole card, opens the pattern
-  container.querySelectorAll(".klods-card__link").forEach((button) => {
-    button.addEventListener("click", () => go(patternUrl("patternInfo", button.dataset.file, 0)));
-  });
-
-  // Resume buttons
-  container.querySelectorAll(".resume-btn").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const sizeIndex = parseInt(btn.dataset.sizeIndex) || 0;
-      go(patternUrl("step", btn.dataset.file, sizeIndex));
-    });
-  });
-}
-
-// Load a pattern and its size, ready for any of its views
-async function loadPattern(file, sizeIndex = 0) {
-  currentPatternFile = file;
-  currentPattern = await loadYAML(`patterns/${file}`);
-
-  // Set up size, falling back to the first one if it isn't there
-  const sizes = currentPattern.sizes || [];
-  currentSizeIndex = sizes[sizeIndex] ? sizeIndex : 0;
-  currentSize = sizes[currentSizeIndex] || {};
-  renderPatternHeader();
-}
-
-// Render pattern info/metadata
-function renderPatternInfo() {
-  const p = currentPattern;
-
-  let html = "";
-
-  if (p.description) {
-    html += `<p>${p.description}</p>`;
-  }
-
-  // Quick facts, like the skill level, in a row of badges
-  if (p.skillLevel) {
-    html += `<div class="klods-cluster klods-cluster--gap-2">${skillBadge(p.skillLevel)}</div>`;
-  }
-
-  // Techniques list
-  if (p.techniques && p.techniques.length > 0) {
-    html += '<h2 class="klods-eyebrow">Techniques</h2><ul>';
-    p.techniques.forEach((t) => {
-      html += `<li>${t}</li>`;
-    });
-    html += "</ul>";
-  }
-
-  if (p.notes) {
-    html += `<h2 class="klods-eyebrow">Notes</h2><p>${p.notes}</p>`;
-  }
-
-  if (p.materials) {
-    html += '<h2 class="klods-eyebrow">Materials</h2><ul>';
-    p.materials.forEach((m) => {
-      if (typeof m === "string") {
-        html += `<li>${m}</li>`;
-      } else {
-        html += `<li>${m.name}${m.amount ? ": " + m.amount : ""}${m.type ? " (" + m.type + ")" : ""}</li>`;
-      }
-    });
-    html += "</ul>";
-  }
-
-  if (p.gauge) {
-    html += `<h2 class="klods-eyebrow">Gauge</h2><p>${p.gauge.stitches} sts × ${p.gauge.rows} rows = ${p.gauge.unit || "10cm"}</p>`;
-  }
-
-  if (p.abbreviations) {
-    html += '<h2 class="klods-eyebrow">Abbreviations</h2><dl class="klods-dl klods-dl--inline">';
-    Object.entries(p.abbreviations).forEach(([abbr, meaning]) => {
-      html += `<dt class="klods-dt">${abbr}</dt><dd class="klods-dd">${meaning}</dd>`;
-    });
-    html += "</dl>";
-  }
-
-  document.getElementById("pattern-info").innerHTML = html;
-
-  // Size selector
-  const sizeSelector = document.getElementById("size-selector");
-  const sizeSelect = document.getElementById("size-select");
-
-  if (p.sizes && p.sizes.length > 0) {
-    sizeSelect.innerHTML = p.sizes.map((s, i) => `<option value="${i}">${s.name}</option>`).join("");
-    sizeSelect.value = currentSizeIndex;
-    currentSize = p.sizes[currentSizeIndex];
-    sizeSelector.classList.remove("hidden");
-
-    sizeSelect.onchange = (e) => {
-      currentSizeIndex = parseInt(e.target.value);
-      currentSize = p.sizes[currentSizeIndex];
-      renderPatternHeader();
-      updateStartButton();
-      // Keep the size in the URL, without adding a step to the history
-      history.replaceState(null, "", patternUrl("patternInfo"));
-    };
-  } else {
-    currentSize = {};
-    sizeSelector.classList.add("hidden");
-  }
-
-  updateStartButton();
-}
-
-// Update start button and reset button based on saved progress
-function updateStartButton() {
-  const startBtn = document.getElementById("start-pattern");
-  const resetBtn = document.getElementById("reset-progress");
-
-  flattenPattern();
-  if (loadProgress()) {
-    startBtn.textContent = `Continue from Step ${currentStepIndex + 1}`;
-    resetBtn.classList.remove("hidden");
-  } else {
-    startBtn.textContent = "Start Project";
-    resetBtn.classList.add("hidden");
-  }
-  updateStepTab();
-  // Reset for fresh start check
-  currentStepIndex = 0;
-  completedSteps.clear();
-}
-
-// Reset progress and start fresh
-function resetProgress() {
-  if (confirm("Are you sure you want to reset this project? Your progress will be lost.")) {
-    clearProgress();
-    updateStartButton();
-  }
-}
-
-// Flatten pattern into sequential steps
-function flattenPattern() {
-  flattenedSteps = [];
-  const p = currentPattern;
-
-  // Process sections
-  if (p.sections) {
-    p.sections.forEach((section) => {
-      processInstructions(section.instructions, section.name);
-    });
-  } else if (p.instructions) {
-    processInstructions(p.instructions, null);
-  }
-}
-
-// Process instructions, handling repeats and variables
-function processInstructions(instructions, sectionName) {
-  instructions.forEach((instruction) => {
-    if (typeof instruction === "string") {
-      flattenedSteps.push({
-        section: sectionName,
-        text: substituteVariables(instruction),
-      });
-    } else if (instruction.repeat) {
-      // Handle repeat blocks
-      const times = substituteVariables(instruction.repeat);
-      const repeatCount = parseInt(times) || 1;
-
-      for (let i = 1; i <= repeatCount; i++) {
-        instruction.steps.forEach((step) => {
-          flattenedSteps.push({
-            section: sectionName,
-            text: substituteVariables(step),
-            repeatInfo: { current: i, total: repeatCount },
-          });
-        });
-      }
-    }
-  });
-}
-
-// Substitute variables like {stitches} or expressions like {heelSts - 26}
-function substituteVariables(text) {
-  if (typeof text !== "string") return String(text);
-
-  // Match {expression} where expression can contain variable names and math operators
-  return text.replace(/\{([^}]+)\}/g, (match, expression) => {
-    try {
-      // Replace all variable names with their values
-      const substitutedExpr = expression.replace(/[a-zA-Z_]\w*/g, (varName) => {
-        if (currentSize && currentSize[varName] !== undefined) {
-          return currentSize[varName];
-        }
-        return varName; // Keep as-is if not found (might be an error)
-      });
-
-      // Check if it's a simple math expression (only numbers, operators, spaces, parentheses)
-      if (/^[\d\s+\-*/%().]+$/.test(substitutedExpr)) {
-        // Evaluate the math expression
-        const result = Function('"use strict"; return (' + substitutedExpr + ")")();
-        // Return integer if whole number, otherwise round to 1 decimal
-        return Number.isInteger(result) ? result : Math.round(result * 10) / 10;
-      }
-
-      // If it's just a single variable that was substituted, return it
-      return substitutedExpr.trim();
-    } catch (e) {
-      console.warn("Failed to evaluate expression:", expression, e);
-      return match; // Return original if evaluation fails
-    }
-  });
-}
-
-// Start the pattern
-function startPattern() {
-  loadSavedState();
-  resetStepContainer();
-  renderStep();
-  showView("step");
-}
-
-// Reset step container to original structure
-function resetStepContainer() {
-  document.getElementById("step-container").innerHTML = `
-        <div id="section-name" class="klods-eyebrow klods-eyebrow--accent"></div>
-        <div id="step-counter" class="klods-muted"></div>
-        <div id="step-content"></div>
-    `;
-  // Reset next button text (handler is set once in DOMContentLoaded)
-  document.getElementById("next-btn").textContent = "Next";
-}
-
-// Track if pattern is complete
-let patternComplete = false;
-
-// Format text with markdown-style syntax
-// inline: for places that only take inline content (the overview's
-// buttons), where the -- separator becomes a dot instead of a line
-function formatText(text, { inline = false } = {}) {
-  const html = escapeHtml(text)
-    // Keep stitch names like ch-2 on one line
-    .replace(/\b([a-z]+-\d+)\b/gi, '<span class="klods-nowrap">$1</span>')
-    // Bold: **text** or __text__
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/__(.+?)__/g, "<strong>$1</strong>")
-    // Italic: *text* or _text_
-    .replace(/\*(.+?)\*/g, "<em>$1</em>")
-    .replace(/_(.+?)_/g, "<em>$1</em>")
-    // Line breaks: | or \n
-    .replace(/\s*\|\s*/g, "<br>")
-    .replace(/\\n/g, "<br>")
-    // Horizontal separator: --
-    .replace(/\s*--\s*/g, inline ? " · " : '<hr class="step-divider">');
-
-  return html;
-}
-
-// Render current step
-function renderStep() {
-  updateStepTab();
-
-  if (currentStepIndex >= flattenedSteps.length) {
-    // Pattern complete
-    patternComplete = true;
-    document.getElementById("step-container").innerHTML = `
-            <div class="complete-message">
-                <h2>🎉 Pattern Complete!</h2>
-                <p class="klods-muted">Congratulations on finishing your project!</p>
-            </div>
-        `;
-    document.getElementById("next-btn").textContent = "Done";
-    return;
-  }
-
-  // Coming back from the complete message, which replaced the step's parts
-  if (patternComplete) resetStepContainer();
-  patternComplete = false;
-  const step = flattenedSteps[currentStepIndex];
-
-  // Update section name
-  const sectionEl = document.getElementById("section-name");
-  sectionEl.textContent = step.section || "";
-  sectionEl.style.display = step.section ? "block" : "none";
-
-  // Update counter
-  document.getElementById("step-counter").textContent = `Step ${currentStepIndex + 1} of ${flattenedSteps.length}`;
-
-  // Update content with formatting
-  let contentHtml = formatText(step.text);
-  if (step.repeatInfo) {
-    contentHtml += `<div class="repeat-indicator"><span class="klods-badge">rep ${step.repeatInfo.current}/${step.repeatInfo.total}</span></div>`;
-  }
-  document.getElementById("step-content").innerHTML = contentHtml;
-
-  // Update progress bar
-  const progressBar = document.getElementById("progress-bar");
-  progressBar.max = flattenedSteps.length;
-  progressBar.value = currentStepIndex + 1;
-
-  // Update buttons
-  document.getElementById("prev-btn").disabled = currentStepIndex === 0;
-  document.getElementById("next-btn").textContent = currentStepIndex === flattenedSteps.length - 1 ? "Finish" : "Next";
-
-  // Save progress
-  saveProgress();
-}
-
-// Navigation
-function nextStep() {
-  if (patternComplete) {
-    // Handle "Done" button
-    clearProgress();
-    go("#/");
-    return;
-  }
-
-  completedSteps.add(currentStepIndex);
-  if (currentStepIndex < flattenedSteps.length) {
-    currentStepIndex++;
-    renderStep();
-  }
-}
-
-function prevStep() {
-  if (currentStepIndex > 0) {
-    currentStepIndex--;
-    renderStep();
-  }
-}
-
-// Render overview/checklist
-function renderOverview() {
-  const container = document.getElementById("overview-list");
-  let html = "";
-  let currentSection = null;
-
-  flattenedSteps.forEach((step, index) => {
-    if (step.section !== currentSection) {
-      if (currentSection !== null) {
-        html += "</ol></div>";
-      }
-      currentSection = step.section;
-      html += `<div class="overview-section"><h2 class="klods-eyebrow klods-eyebrow--accent">${currentSection || "Instructions"}</h2><ol class="klods-list klods-list--steps">`;
-    }
-
-    const isCompleted = completedSteps.has(index);
-    const isCurrent = index === currentStepIndex;
-    const state = `${isCompleted ? " klods-list__item--done" : ""}${isCurrent ? " klods-list__item--current" : ""}`;
-    html += `
-            <li class="klods-list__item klods-list__item--link${state}">
-                <button type="button" class="klods-list__link" data-index="${index}"${isCurrent ? ' aria-current="step"' : ""}>
-                    <span class="klods-list__content">${formatText(step.text, { inline: true })}</span>
-                    ${isCompleted ? '<span class="klods-sr-only"> (done)</span>' : ""}
-                </button>
-            </li>
-        `;
-  });
-
-  if (currentSection !== null) {
-    html += "</ol></div>";
-  }
-
-  container.innerHTML = html;
-
-  // Click to jump to step
-  container.querySelectorAll(".klods-list__link").forEach((item) => {
-    item.addEventListener("click", () => {
-      currentStepIndex = parseInt(item.dataset.index);
-      saveProgress();
-      go(patternUrl("step"));
-    });
-  });
-}
-
-// The pattern's tabs
-function goToPatternInfo() {
-  renderPatternInfo();
-  showView("patternInfo");
-}
-
-function goToOverview() {
-  loadSavedState();
-  renderOverview();
-  showView("overview");
-  // Straight to where you are
-  document.querySelector('#overview-list [aria-current="step"]')?.scrollIntoView({ block: "center" });
-}
-
-const VIEW_ACTIONS = {
-  patternInfo: goToPatternInfo,
-  overview: goToOverview,
-  step: startPattern,
-};
-
-// Each view has its own URL, so the back button, reloading and bookmarks
-// work:
-//   #/                            the pattern list
+// ---------------------------------------------------------------------------
+// URLs. Each view has its own, so the back button, reloading and bookmarks work:
+//   #/                            the front page
+//   #/patterns?craft=crochet      the pattern list, filtered
 //   #/sample-pattern              About
-//   #/sample-pattern/steps        All Steps
-//   #/sample-pattern/step?size=1  the step view, for the second size
+//   #/sample-pattern/steps        All steps
+//   #/sample-pattern/step?size=1  one step at a time, for the second size
 // Moving between steps doesn't change the URL, so back goes to the last view.
-const VIEW_PATHS = { patternInfo: "", overview: "/steps", step: "/step" };
 
-function patternSlug(file) {
-  return file.replace(/\.ya?ml$/, "");
-}
+const VIEW_PATHS = { about: "", steps: "/steps", step: "/step" };
 
-function patternUrl(viewName, file = currentPatternFile, sizeIndex = currentSizeIndex) {
-  const size = sizeIndex > 0 ? `?size=${sizeIndex}` : "";
-  return `#/${patternSlug(file)}${VIEW_PATHS[viewName]}${size}`;
+function projectUrl({ slug, sizeIndex = 0 }, viewName) {
+  return `#/${slug}${VIEW_PATHS[viewName]}${sizeIndex > 0 ? `?size=${sizeIndex}` : ""}`;
 }
 
 // Go to a URL, showing its view even if it's the one we're on
@@ -616,71 +778,112 @@ function go(url) {
   else location.hash = url;
 }
 
-// Show the view for the URL
-async function route() {
-  const match = location.hash.match(/^#\/([\w-]+)(\/steps|\/step)?(?:\?size=(\d+))?$/);
-  if (!match) {
-    document.title = "KnitThis";
-    await renderPatternList();
-    showView("patternList");
-    return;
-  }
+function route() {
+  $("photo-dialog").close();
+  const wasInProject = view in VIEW_PATHS;
+  const [path, search] = location.hash.replace(/^#\/?/, "").split("?");
+  const query = new URLSearchParams(search);
+  const [slug, tab] = path.split("/");
+  const entry = patterns.find((p) => p.slug === slug);
 
-  const [, slug, path = "", size = "0"] = match;
-  const file = PATTERNS.find((p) => patternSlug(p.file) === slug)?.file;
-  if (!file) {
-    // Not a pattern we have, maybe from an old bookmark
-    history.replaceState(null, "", "#/");
-    return route();
-  }
-
-  const sizeIndex = parseInt(size);
-  if (file !== currentPatternFile || sizeIndex !== currentSizeIndex) {
-    try {
-      await loadPattern(file, sizeIndex);
-    } catch (error) {
-      console.error("Error loading pattern:", error);
-      alert("Failed to load pattern");
-      history.replaceState(null, "", "#/");
-      return route();
+  if (failed.has(slug) || (!patterns.length && failed.size)) {
+    // Keep the URL, so trying again opens what was asked for
+    view = "error";
+  } else if (slug === "patterns") {
+    view = "patterns";
+    filters = { craft: query.get("craft") || "", level: query.get("level") || "", time: query.get("time") || "" };
+  } else if (entry) {
+    const sizeIndex = Number(query.get("size")) || 0;
+    // Between a pattern's own views, keep the step it's on. Coming from the
+    // other screens, open what's saved, which is what their Continue buttons go by.
+    if (!wasInProject || project?.slug !== slug || project.sizeIndex !== sizeIndex) {
+      project = openProject(entry, sizeIndex);
     }
+    view = { steps: "steps", step: "step" }[tab] || "about";
+    // A size the pattern doesn't have falls back to the first one, so say so
+    if (project.sizeIndex !== sizeIndex) history.replaceState(null, "", projectUrl(project, view));
+  } else {
+    // The front page, or a pattern we don't have, maybe from an old bookmark
+    if (slug) history.replaceState(null, "", "#/");
+    view = "home";
   }
 
-  document.title = `${currentPattern.name} – KnitThis`;
-  const viewName = Object.keys(VIEW_PATHS).find((name) => VIEW_PATHS[name] === path);
-  // A size the pattern doesn't have falls back to the first one, so say so
-  if (currentSizeIndex !== sizeIndex) history.replaceState(null, "", patternUrl(viewName));
-  VIEW_ACTIONS[viewName]();
+  const inProject = view in VIEW_PATHS;
+  document.body.dataset.view = view;
+  $("home-view").hidden = view !== "home";
+  $("patterns-view").hidden = view !== "patterns";
+  $("error-view").hidden = view !== "error";
+  $("project").hidden = !inProject;
+  $("site-header").hidden = inProject;
+  $("site-footer").hidden = inProject;
+  document.title = inProject
+    ? `${project.pattern.name} – KnitThis`
+    : view === "patterns"
+      ? "Patterns – KnitThis"
+      : "KnitThis";
+
+  // Empty the screens that are hidden, so their US and UK buttons don't join
+  // the visible ones as one group
+  if (view !== "home") $("home-view").replaceChildren();
+  if (view !== "patterns") $("patterns-view").replaceChildren();
+  if (!inProject) $("project-view").replaceChildren();
+
+  render();
+  updateWakeLock();
+  window.scrollTo(0, 0);
+  // Straight to where you are, if you've started
+  if (view === "steps" && project.done.size) {
+    document.querySelector('#project-view [aria-current="step"]')?.scrollIntoView({ block: "center" });
+  }
 }
 
-// Load pattern index from patterns/index.json
-async function loadPatternIndex() {
+function slugOf(file) {
+  return file.replace(/\.ya?ml$/, "");
+}
+
+async function loadPattern(file) {
+  try {
+    const response = await fetch(`patterns/${file}`);
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    const pattern = jsyaml.load(await response.text());
+    if (!pattern?.name) throw new Error("It has no name");
+    // Make sure its steps can be read, for every size
+    (pattern.sizes?.length ? pattern.sizes : [{}]).forEach((size) => {
+      if (buildSteps(pattern, size).steps.length === 0) throw new Error("It has no steps");
+    });
+    return { file, slug: slugOf(file), pattern };
+  } catch (error) {
+    // Leave it out, so one broken pattern doesn't take the others with it
+    console.error("Failed to load pattern:", file, error);
+    failed.add(slugOf(file));
+    return null;
+  }
+}
+
+async function init() {
   try {
     const response = await fetch("patterns/index.json");
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
     const files = await response.json();
-    PATTERNS = files.map((file) => ({ file }));
-  } catch (e) {
-    console.error("Failed to load pattern index:", e);
-    PATTERNS = [];
+    patterns = (await Promise.all(files.map(loadPattern))).filter(Boolean);
+    patterns.sort((a, b) => a.pattern.name.localeCompare(b.pattern.name));
+  } catch (error) {
+    console.error("Failed to load the patterns:", error);
+    failed.add("index");
   }
-}
 
-// Initialize app
-async function init() {
-  await loadPatternIndex();
-
-  document.getElementById("back-to-list").addEventListener("click", () => go("#/"));
-  document.querySelectorAll(".pattern-tabs [data-view]").forEach((tab) => {
-    tab.addEventListener("click", () => go(patternUrl(tab.dataset.view)));
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (button) ACTIONS[button.dataset.action](button.dataset);
   });
-  document.getElementById("start-pattern").addEventListener("click", () => go(patternUrl("step")));
-  document.getElementById("reset-progress").addEventListener("click", resetProgress);
-  document.getElementById("next-btn").addEventListener("click", nextStep);
-  document.getElementById("prev-btn").addEventListener("click", prevStep);
-
+  document.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-change]");
+    if (input) CHANGES[input.dataset.change](input);
+  });
+  document.addEventListener("keydown", stepWithArrows);
+  document.addEventListener("visibilitychange", updateWakeLock);
   window.addEventListener("hashchange", route);
-  await route();
+  route();
 }
 
-// Event Listeners
-document.addEventListener("DOMContentLoaded", init);
+init();
