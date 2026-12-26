@@ -239,6 +239,12 @@ body[data-view="home"] .site-header {
   min-width: 0;
 }
 
+.hero__image {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 24px;
+}
+
 .hero__text {
   display: flex;
   flex-direction: column;
@@ -932,6 +938,8 @@ body[data-view="home"] .site-header {
 .step__finished {
   display: block;
   width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
   border-radius: 24px;
 }
 

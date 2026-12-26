@@ -236,7 +236,7 @@ function renderHome() {
           <p>Knitting and crochet patterns, one step at a time. Tick off each step as you make it, and pick up where you left off.</p>
           <a class="klods-button klods-button--primary klods-button--lg" href="#/patterns">Choose a pattern</a>
         </div>
-        <img class="hero__image" src="patterns/photos/crochet-octopus.svg" alt="A pink crochet octopus with a small smile" />
+        <img class="hero__image" src="patterns/photos/crochet-octopus-group.jpg" alt="Five fluffy crochet octopuses in mint, pink, blue, lilac and yellow" />
       </div>
     </section>
     <div class="home">
