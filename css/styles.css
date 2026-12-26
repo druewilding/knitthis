@@ -142,6 +142,13 @@ body[data-view="home"] .site-header {
   flex: 1;
 }
 
+/* Who designed a pattern, under its name */
+.byline {
+  margin-block-start: 0.125rem;
+  font: 500 1.125rem/1.3 var(--font-heading);
+  color: var(--klods-color-muted);
+}
+
 /* Which craft a pattern is, its level and its time */
 .facts {
   display: flex;
@@ -559,6 +566,7 @@ body[data-view="home"] .site-header {
   color: var(--klods-color-muted);
 }
 
+.byline:empty,
 .project__size:empty {
   display: none;
 }

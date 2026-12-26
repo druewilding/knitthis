@@ -125,6 +125,7 @@ sections:
 | Field           | Type            | Description                                                             |
 | --------------- | --------------- | ----------------------------------------------------------------------- |
 | `name`          | string          | Pattern title                                                           |
+| `designer`      | string          | Who designed it, shown under the title as "by ..."                      |
 | `description`   | string          | Short description                                                       |
 | `craft`         | string          | `knitting` or `crochet`                                                 |
 | `terms`         | string          | The crochet terms the pattern is written in: `us` (the default) or `uk` |

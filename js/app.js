@@ -310,7 +310,10 @@ function patternCard(entry) {
           : `<div class="pattern-card__cover pattern-card__cover--none">${ICONS[pattern.craft] ? icon(pattern.craft) : ""}</div>`
       }
       <div class="facts">${craftTag(pattern)}<strong>${escapeHtml(pattern.skillLevel)}</strong></div>
-      <h2><a href="${projectUrl(entry, "about")}">${escapeHtml(pattern.name)}</a></h2>
+      <div>
+        <h2><a href="${projectUrl(entry, "about")}">${escapeHtml(pattern.name)}</a></h2>
+        ${pattern.designer ? `<p class="byline">by ${escapeHtml(pattern.designer)}</p>` : ""}
+      </div>
       <p class="quiet">${escapeHtml(pattern.description)}</p>
       ${timeTag(pattern)}
       ${started.join("")}
@@ -573,6 +576,7 @@ function renderProject() {
   const { pattern, sizes, size, steps, at } = project;
   $("project").dataset.craft = pattern.craft || "";
   $("project-title").textContent = pattern.name;
+  $("project-designer").textContent = pattern.designer ? `by ${pattern.designer}` : "";
   $("project-size").textContent = sizes.length > 1 ? size.name : "";
   $("step-tab").textContent = at >= steps.length ? "Finished" : `Step ${at + 1}`;
   document.querySelectorAll(".project__tabs [data-view]").forEach((tab) => {
