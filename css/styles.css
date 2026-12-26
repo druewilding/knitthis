@@ -619,18 +619,6 @@ body[data-view="home"] .site-header {
   flex: 1;
 }
 
-.catch-up {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--klods-space-3);
-  padding-block-end: 0.625rem;
-}
-
-.catch-up .klods-button {
-  flex: none;
-}
-
 .check {
   display: flex;
   align-items: center;

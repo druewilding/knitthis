@@ -26,45 +26,30 @@ function progressKey(file, size) {
   return `${PROGRESS}${file}_${size?.name || "default"}`;
 }
 
+// The ids of the first so many steps. Steps are done in order, so ticking one
+// ticks those before it, and unticking one unticks those after it.
+export function doneUpTo(steps, count) {
+  return new Set(steps.slice(0, count).map((step) => step.id));
+}
+
 // Up to version 1.1.0, progress was saved as positions in the list of steps
 export function readProgress(data, steps) {
   if (!data) return null;
-  const ids = data.done || (data.completedSteps || []).map((index) => steps[index]?.id);
-  const done = new Set(ids);
+  const ids = new Set(data.done || (data.completedSteps || []).map((index) => steps[index]?.id));
   const at = data.done ? steps.findIndex((step) => step.id === data.at) : data.stepIndex;
-  const firstLeft = steps.findIndex((step) => !done.has(step.id));
+  // Everything before the last tick counts as done. Older versions could
+  // leave gaps, and so can adding a step to the pattern.
+  const count = steps.findLastIndex((step) => ids.has(step.id)) + 1;
   return {
-    // Only steps the pattern still has
-    done: new Set(steps.filter((step) => done.has(step.id)).map((step) => step.id)),
-    at: steps[at] ? at : firstLeft < 0 ? steps.length : firstLeft,
+    done: doneUpTo(steps, count),
+    at: steps[at] ? at : count,
     lastUpdated: data.lastUpdated || 0,
   };
 }
 
-// The first step that isn't ticked, from a place in the pattern
-export function nextLeft(steps, done, from = 0) {
-  const index = steps.findIndex((step, i) => i >= from && !done.has(step.id));
-  return index < 0 ? steps.length : index;
-}
-
-// Where to carry on from: the step you were on, or the first one left if
-// you'd reached the end. When everything's ticked, that's the end.
+// Where to carry on from: the step you were on, or the end when everything's ticked
 export function resumeAt({ steps, done, at }) {
-  if (done.size >= steps.length) return steps.length;
-  return at < steps.length ? at : nextLeft(steps, done);
-}
-
-// The step to be on after ticking or unticking some in the list. `done` has
-// the change in it already.
-export function placeAfterTicks({ steps, done, at }, indexes, ticked) {
-  // Unticking a step means going back to it, if you were past it
-  if (!ticked) return Math.min(at, ...indexes);
-  // Filling in a step you skipped doesn't lose your place
-  const last = Math.max(...indexes);
-  if (last < at && at < steps.length && !done.has(steps[at].id)) return at;
-  // Otherwise carry on after it, as Done does, or go back for any you skipped
-  const next = nextLeft(steps, done, last + 1);
-  return next < steps.length ? next : nextLeft(steps, done);
+  return done.size >= steps.length ? steps.length : at;
 }
 
 export function loadProgress(file, size, steps) {

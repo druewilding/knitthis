@@ -1,11 +1,10 @@
 import { buildSteps, formatHours, formatTimeLeft, timeSpan } from "./pattern.js";
 import {
   clearProgress,
+  doneUpTo,
   loadKit,
   loadProgress,
   loadSettings,
-  nextLeft,
-  placeAfterTicks,
   resumeAt,
   saveKit,
   saveProgress,
@@ -172,8 +171,6 @@ function openProject(entry, sizeIndex) {
     done: saved?.done || new Set(),
     at: saved?.at ?? 0,
     lastUpdated: saved?.lastUpdated || 0,
-    // The earliest step in the last tick, to offer ticking the ones before it
-    lastTicked: null,
   };
 }
 
@@ -185,10 +182,10 @@ function save() {
   saveProgress(project.file, project.size, project.sizeIndex, project.steps, project);
 }
 
-function setTicks(indexes, done) {
-  indexes.forEach((i) => project.done[done ? "add" : "delete"](project.steps[i].id));
-  project.at = placeAfterTicks(project, indexes, done);
-  project.lastTicked = done ? Math.min(...indexes) : null;
+// Tick the first so many steps, and go to the one after them
+function setDone(count) {
+  project.done = doneUpTo(project.steps, count);
+  project.at = count;
   save();
 }
 
@@ -428,9 +425,7 @@ function stepRow(index) {
     </li>`;
 }
 
-// A repeat is shown once, with a numbered button to tick for each time round.
-// They count up, like a row counter: ticking one ticks those before it, and
-// unticking one unticks those after it.
+// A repeat is shown once, with a numbered button to tick for each time round
 function repeatBlock({ repeat, total, rounds }) {
   const roundDone = rounds.map((round) => round.every(isDone));
   const current = rounds.findIndex((round) => round.includes(project.at));
@@ -438,7 +433,7 @@ function repeatBlock({ repeat, total, rounds }) {
   const open = current >= 0 ? current : Math.max(0, roundDone.indexOf(false));
   const chips = rounds.map(
     (round, i) => `
-      <button type="button" class="round${i === current ? " is-current" : ""}" data-action="tick-round" data-indexes="${(roundDone[i] ? rounds.slice(i) : rounds.slice(0, i + 1)).flat().join(",")}" data-done="${!roundDone[i]}"
+      <button type="button" class="round${i === current ? " is-current" : ""}" data-action="tick-round" data-count="${roundDone[i] ? round[0] : round.at(-1) + 1}"
         data-key="round-${round[0]}" aria-pressed="${roundDone[i]}" aria-label="${say(repeat)} ${i + 1} done">${i + 1}</button>`
   );
   return `
@@ -491,15 +486,14 @@ function stepHelp(step) {
 }
 
 function renderFinished() {
-  const { pattern, steps, done } = project;
+  const { pattern, steps } = project;
   const cover = pattern.photos?.[0];
-  const left = steps.length - done.size;
   return `
     <div class="step">
       <div class="step__content">
         ${cover ? `<img class="step__finished" src="${photoUrl(cover)}" alt="${escapeHtml(cover.alt)}" />` : ""}
-        <h2 class="step__done-title">${left ? "You’ve reached the end" : `You made it: ${escapeHtml(pattern.name)}!`}</h2>
-        <p>${left ? `${left} ${left === 1 ? "step isn’t" : "steps aren’t"} ticked. Check All steps if you skipped any.` : `All ${steps.length} steps are ticked.`}</p>
+        <h2 class="step__done-title">You made it: ${escapeHtml(pattern.name)}!</h2>
+        <p>All ${steps.length} steps are ticked.</p>
       </div>
     </div>`;
 }
@@ -539,27 +533,25 @@ function renderStep() {
 }
 
 function finishStep() {
-  const { steps, at } = project;
-  if (isDone(at)) {
-    // Reading back over a step: go forward one at a time
-    project.at = at + 1;
+  if (isDone(project.at)) {
+    // Reading back over a step: go forward without changing the ticks
+    project.at += 1;
+    save();
   } else {
-    project.done.add(steps[at].id);
-    project.at = nextLeft(steps, project.done, at + 1);
+    setDone(project.at + 1);
   }
-  save();
 }
 
 // ---------------------------------------------------------------------------
 // The buttons at the bottom of a pattern
 
 function renderBar() {
-  const { steps, done, at, lastTicked } = project;
+  const { steps, done, at } = project;
   const button = (action, label, primary = true) =>
     `<button type="button" class="klods-button klods-button--lg${primary ? " klods-button--primary" : ""}" data-action="${action}" data-key="${action}">${label}</button>`;
 
   if (view === "step") {
-    const last = done.size === steps.length - 1;
+    const last = at === steps.length - 1;
     const forward =
       at >= steps.length
         ? button("all-steps", "See all steps")
@@ -569,21 +561,12 @@ function renderBar() {
     return;
   }
 
-  const missed =
-    view === "steps" && lastTicked !== null ? steps.slice(0, lastTicked).filter((_, i) => !isDone(i)).length : 0;
   const target = resumeAt(project);
   const next =
     target >= steps.length
       ? "See it finished"
       : `${done.size || target ? "Continue from" : "Start"} step ${target + 1}`;
-  $("project-bar").innerHTML = `
-    ${
-      missed
-        ? `<div class="catch-up"><span>${missed} earlier ${missed === 1 ? "step isn’t" : "steps aren’t"} ticked</span>
-            <button type="button" class="klods-button" data-action="catch-up">Tick ${missed === 1 ? "it" : "those"} too</button></div>`
-        : ""
-    }
-    <div class="project__buttons">${button("continue", next)}</div>`;
+  $("project-bar").innerHTML = `<div class="project__buttons">${button("continue", next)}</div>`;
 }
 
 function renderProject() {
@@ -621,7 +604,7 @@ function announce() {
   const parts = {
     patterns: "#patterns-view .patterns__count p",
     error: "#error-view h1",
-    steps: ".catch-up span",
+    steps: ".steps__progress strong",
     step: ".step__where span:first-child, .step__name, .step__lines p, .step__count, .step__done-title",
   }[view];
   const text = parts ? [...document.querySelectorAll(parts)].map((part) => part.textContent).join(". ") : "";
@@ -669,12 +652,8 @@ const ACTIONS = {
     save();
     go(projectUrl(project, "step"));
   },
-  "tick-round"({ indexes, done }) {
-    setTicks(indexes.split(",").map(Number), done === "true");
-    render();
-  },
-  "catch-up"() {
-    setTicks([...Array(project.lastTicked).keys()], true);
+  "tick-round"({ count }) {
+    setDone(Number(count));
     render();
   },
   continue() {
@@ -711,7 +690,8 @@ const CHANGES = {
     render();
   },
   tick(input) {
-    setTicks([Number(input.dataset.index)], input.checked);
+    const index = Number(input.dataset.index);
+    setDone(input.checked ? index + 1 : index);
     render();
   },
   kit(input) {
@@ -815,7 +795,6 @@ function route() {
     if (!wasInProject || project?.slug !== slug || project.sizeIndex !== sizeIndex) {
       project = openProject(entry, sizeIndex);
     }
-    project.lastTicked = null;
     view = { steps: "steps", step: "step" }[tab] || "about";
     // A size the pattern doesn't have falls back to the first one, so say so
     if (project.sizeIndex !== sizeIndex) history.replaceState(null, "", projectUrl(project, view));
@@ -883,6 +862,7 @@ async function init() {
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
     const files = await response.json();
     patterns = (await Promise.all(files.map(loadPattern))).filter(Boolean);
+    patterns.sort((a, b) => a.pattern.name.localeCompare(b.pattern.name));
   } catch (error) {
     console.error("Failed to load the patterns:", error);
     failed.add("index");
