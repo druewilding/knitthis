@@ -19,9 +19,10 @@ const UK_TO_US = Object.fromEntries(Object.entries(US_TO_UK).map(([us, uk]) => [
 
 function converter(words) {
   // Longest first, so "half double crochet" isn't read as "double crochet".
-  // The number and "tog" are for decreases, like sc2tog.
+  // The number and "tog" are for decreases, like sc2tog. A stitch can come
+  // straight after a number, like 3dc, but not after another letter.
   const names = Object.keys(words).sort((a, b) => b.length - a.length);
-  const pattern = new RegExp(`\\b(${names.join("|")})(\\d+tog)?(s?)\\b`, "gi");
+  const pattern = new RegExp(`(?<![A-Za-z])(${names.join("|")})(\\d+tog)?(s?)\\b`, "gi");
 
   return (text) =>
     String(text).replace(pattern, (match, name, decrease = "", plural) => {

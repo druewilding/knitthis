@@ -5,7 +5,7 @@ A mobile-optimized web app for following knitting and crochet patterns step-by-s
 ## Features
 
 - **Step-by-step guidance** - View one instruction at a time, with its stitch count, tip, photos and abbreviations. The left and right arrow keys go back and forward
-- **All steps** - Tick steps off in the full list, or jump to any of them. Repeats are shown once, with a button to tick for each time round
+- **All steps** - Tick steps off in the full list, or jump to any of them. Repeats are shown once, with a button for each time round. Ticking one ticks those before it too
 - **Progress tracking** - Ticks are saved on the device, for each pattern and size
 - **UK and US terms** - Switch any crochet pattern between them
 - **Photos** - One or more for a pattern, or for a step

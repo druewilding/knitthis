@@ -41,6 +41,32 @@ export function readProgress(data, steps) {
   };
 }
 
+// The first step that isn't ticked, from a place in the pattern
+export function nextLeft(steps, done, from = 0) {
+  const index = steps.findIndex((step, i) => i >= from && !done.has(step.id));
+  return index < 0 ? steps.length : index;
+}
+
+// Where to carry on from: the step you were on, or the first one left if
+// you'd reached the end. When everything's ticked, that's the end.
+export function resumeAt({ steps, done, at }) {
+  if (done.size >= steps.length) return steps.length;
+  return at < steps.length ? at : nextLeft(steps, done);
+}
+
+// The step to be on after ticking or unticking some in the list. `done` has
+// the change in it already.
+export function placeAfterTicks({ steps, done, at }, indexes, ticked) {
+  // Unticking a step means going back to it, if you were past it
+  if (!ticked) return Math.min(at, ...indexes);
+  // Filling in a step you skipped doesn't lose your place
+  const last = Math.max(...indexes);
+  if (last < at && at < steps.length && !done.has(steps[at].id)) return at;
+  // Otherwise carry on after it, as Done does, or go back for any you skipped
+  const next = nextLeft(steps, done, last + 1);
+  return next < steps.length ? next : nextLeft(steps, done);
+}
+
 export function loadProgress(file, size, steps) {
   return readProgress(read(progressKey(file, size)), steps);
 }

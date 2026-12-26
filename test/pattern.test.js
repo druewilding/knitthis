@@ -70,3 +70,23 @@ test("describes times", () => {
   assert.equal(timeSpan("10-14"), "weekend");
   assert.equal(timeSpan("25-35"), "weeks");
 });
+
+test("reads an instruction whose colon wasn't quoted", () => {
+  const { steps } = buildSteps({ instructions: [{ Note: "keep the yarn loose" }] });
+  assert.deepEqual(steps[0].lines, ["Note: keep the yarn loose"]);
+});
+
+test("leaves out blanks and what it can't read", (t) => {
+  t.mock.method(console, "warn", () => {});
+  const { steps, sections } = buildSteps({
+    sections: [
+      { name: "Empty", instructions: null },
+      { name: "Body", instructions: [null, "", { a: 1, b: 2 }, { repeat: 2, steps: null }, "Knit"] },
+    ],
+  });
+  assert.deepEqual(
+    steps.map((step) => step.lines[0]),
+    ["Knit"]
+  );
+  assert.deepEqual(sections[0].items, []);
+});

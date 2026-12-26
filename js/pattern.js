@@ -52,6 +52,27 @@ function hash(text) {
   return value.toString(36);
 }
 
+// An instruction as { text, photos } or { repeat, steps }, or null if there's
+// nothing to follow
+function readInstruction(instruction) {
+  if (instruction === null || instruction === undefined || instruction === "") return null;
+  if (typeof instruction !== "object") return { text: String(instruction) };
+  if (instruction.repeat) return { ...instruction, steps: readInstructions(instruction.steps) };
+  if (instruction.text) return instruction;
+
+  // Without quotes, YAML reads "Note: keep the yarn loose" as { Note: "keep the yarn loose" }
+  const entries = Object.entries(instruction);
+  if (entries.length === 1 && ["string", "number"].includes(typeof entries[0][1])) {
+    return { text: entries[0].join(": ") };
+  }
+  console.warn("Left out an instruction that couldn't be read:", instruction);
+  return null;
+}
+
+function readInstructions(instructions) {
+  return (instructions ?? []).map(readInstruction).filter(Boolean);
+}
+
 // Build the steps for a size. `steps` is every step in order, with repeats
 // written out. `sections` is the same steps grouped for the All Steps list,
 // where a repeat is one item however many times it's worked.
@@ -59,8 +80,7 @@ export function buildSteps(pattern, size = {}) {
   const steps = [];
   const seen = {};
 
-  function addStep(section, instruction, repeat = null) {
-    const { text, photos = [] } = typeof instruction === "object" ? instruction : { text: instruction };
+  function addStep(section, { text, photos }, repeat = null) {
     // The id comes from the instruction as it's written, not its position, so
     // ticks stay on the right steps when the pattern is edited
     const source = `${section}|${text}|${repeat?.current ?? ""}`;
@@ -69,18 +89,18 @@ export function buildSteps(pattern, size = {}) {
       id: hash(`${source}|${seen[source]}`),
       section,
       repeat,
-      photos,
+      photos: photos ?? [],
       ...parseInstruction(substituteVariables(text, size)),
     });
     return steps.length - 1;
   }
 
-  const source = pattern.sections || [{ name: "", instructions: pattern.instructions || [] }];
-  const sections = source.map(({ name = "", instructions = [] }) => {
+  const source = pattern.sections || [{ instructions: pattern.instructions }];
+  const sections = source.map(({ name, instructions }) => {
+    name ??= "";
     const first = steps.length;
-    const items = instructions.map((instruction) => {
-      // Check the type first, as every string has a repeat method
-      if (typeof instruction !== "object" || !instruction.repeat) return { step: addStep(name, instruction) };
+    const items = readInstructions(instructions).map((instruction) => {
+      if (!instruction.repeat) return { step: addStep(name, instruction) };
 
       const total = parseInt(substituteVariables(instruction.repeat, size)) || 1;
       const label = instruction.name || "Repeat";

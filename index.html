@@ -28,6 +28,7 @@
     <!-- Each screen is drawn here by js/app.js -->
     <main id="home-view" class="page" hidden></main>
     <main id="patterns-view" class="page patterns" hidden></main>
+    <main id="error-view" class="page patterns" hidden></main>
 
     <!-- The three views inside a pattern share a header, with a tab for each,
          and a bar of buttons at the bottom -->
@@ -49,6 +50,9 @@
     <footer id="site-footer" class="site-footer" hidden>
       <p>Made by <a class="klods-link" href="https://www.druewilding.com/">Drue Wilding</a></p>
     </footer>
+
+    <!-- Read out by screen readers when a step or a list changes -->
+    <p id="announcer" class="klods-sr-only" role="status"></p>
 
     <!-- A photo, full size -->
     <dialog id="photo-dialog" class="photo-dialog" aria-label="Photo">

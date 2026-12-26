@@ -17,6 +17,10 @@ test("converts decreases, whole words, plurals and capitals", () => {
   assert.equal(toUk("Double crochets"), "Treble crochets");
 });
 
+test("converts stitches written straight after a number", () => {
+  assert.equal(toUk("3dc in corner, dc in next st, 2sc2tog"), "3tr in corner, tr in next st, 2dc2tog");
+});
+
 test("leaves shared terms and other words alone", () => {
   const text = "ch 4, sl st in the 2nd ch, sts, scissors, stretch";
   assert.equal(toUk(text), text);

@@ -1,11 +1,25 @@
 import { buildSteps, formatHours, formatTimeLeft, timeSpan } from "./pattern.js";
-import { clearProgress, loadKit, loadProgress, loadSettings, saveKit, saveProgress, saveSettings } from "./progress.js";
+import {
+  clearProgress,
+  loadKit,
+  loadProgress,
+  loadSettings,
+  nextLeft,
+  placeAfterTicks,
+  resumeAt,
+  saveKit,
+  saveProgress,
+  saveSettings,
+} from "./progress.js";
 import { convertTerms } from "./terms.js";
 
 const $ = (id) => document.getElementById(id);
 
 // The patterns in patterns/index.json, as { file, slug, pattern }
 let patterns = [];
+
+// The slugs of any that couldn't be loaded
+const failed = new Set();
 
 // The pattern that's open: its steps, which are ticked (by id) and which one
 // you're on. `at` is steps.length once you've finished.
@@ -72,9 +86,9 @@ function plain(step) {
 // Pieces shared by the views
 
 const ICONS = {
-  // A hook with a curled tip, its notch facing up, a thin neck and a thicker handle
+  // A hook as you hold it in your right hand, with a curled tip, a thin neck and a thicker handle
   crochet:
-    '<g transform="rotate(45 12 12) translate(24) scale(-1 1)" fill="currentColor" stroke-width="0.8"><path d="M11 20V5C11 1.5 12 -1 13.8 -1C16.2 -1 17.6 1.2 17.2 3.6C17 5 16.3 6.3 15.3 7.2C15.3 5.7 14.7 4.7 13.2 4.2V20Z" /><rect x="10.2" y="12.3" width="3.8" height="13.2" rx="1.9" /></g>',
+    '<g transform="rotate(-45 12 12)" fill="currentColor" stroke-width="0.8"><path d="M11 20V5C11 1.5 12 -1 13.8 -1C16.2 -1 17.6 1.2 17.2 3.6C17 5 16.3 6.3 15.3 7.2C15.3 5.7 14.7 4.7 13.2 4.2V20Z" /><rect x="10.2" y="12.3" width="3.8" height="13.2" rx="1.9" /></g>',
   // Two needles, crossed, with their points at the top
   knitting:
     '<path d="M4.5 19.5L20 4M19.5 19.5L4 4" /><circle cx="4.5" cy="19.5" r="1.6" fill="currentColor" /><circle cx="19.5" cy="19.5" r="1.6" fill="currentColor" />',
@@ -167,24 +181,13 @@ function isDone(index) {
   return project.done.has(project.steps[index].id);
 }
 
-// The first step that isn't ticked, from a place in the pattern
-function nextLeft(from = 0) {
-  const index = project.steps.findIndex((_, i) => i >= from && !isDone(i));
-  return index < 0 ? project.steps.length : index;
-}
-
-// Where Continue goes: the step you were on, or the first one left if you'd reached the end
-function resumeAt() {
-  return project.at < project.steps.length ? project.at : nextLeft();
-}
-
 function save() {
   saveProgress(project.file, project.size, project.sizeIndex, project.steps, project);
 }
 
 function setTicks(indexes, done) {
   indexes.forEach((i) => project.done[done ? "add" : "delete"](project.steps[i].id));
-  project.at = nextLeft();
+  project.at = placeAfterTicks(project, indexes, done);
   project.lastTicked = done ? Math.min(...indexes) : null;
   save();
 }
@@ -276,7 +279,7 @@ const LEVELS = ["Beginner", "Easy", "Intermediate", "Advanced", "Expert"];
 const TIMES = { evening: "An evening", weekend: "A weekend", weeks: "A few weeks" };
 
 function filterValues({ pattern }) {
-  return { craft: pattern.craft, level: pattern.skillLevel?.toLowerCase(), time: timeSpan(pattern.hours) };
+  return { craft: pattern.craft, level: String(pattern.skillLevel ?? "").toLowerCase(), time: timeSpan(pattern.hours) };
 }
 
 function filterRow(key, label, options) {
@@ -331,10 +334,11 @@ function renderPatterns() {
       ${filterRow("craft", "Craft", CRAFTS)}${filterRow("level", "Level", levels)}${filterRow("time", "Time", TIMES)}
     </section>
     <div class="patterns__count">
-      <p role="status">${shown.length} ${shown.length === 1 ? "pattern" : "patterns"}</p>
+      <p>${shown.length} ${shown.length === 1 ? "pattern" : "patterns"}</p>
       ${filtered ? '<button type="button" class="klods-button" data-action="clear-filters">Clear filters</button>' : ""}
     </div>
-    ${shown.length ? "" : "<p>No patterns match those filters yet. Clear them to see them all.</p>"}
+    ${failed.size ? `<p>${failed.size} ${failed.size === 1 ? "pattern" : "patterns"} couldn’t be loaded. ${RETRY}</p>` : ""}
+    ${shown.length || !filtered ? "" : "<p>No patterns match those filters yet. Clear them to see them all.</p>"}
     <div class="patterns__grid">${shown.map(patternCard).join("")}</div>`;
 }
 
@@ -396,7 +400,7 @@ function renderAbout() {
       ${pattern.notes ? section("Good to know", `<p>${say(pattern.notes)}</p>`) : ""}
       ${pattern.techniques?.length ? section("Techniques you’ll use", `<ul>${pattern.techniques.map((t) => `<li>${say(t)}</li>`).join("")}</ul>`) : ""}
       ${abbreviations.length ? section("Abbreviations", `<dl class="abbreviations">${abbreviations.join("")}</dl>`) : ""}
-      ${done.size ? '<button type="button" class="klods-button klods-button--ghost klods-button--danger" data-action="reset">Start again from step 1</button>' : ""}
+      ${done.size || project.at > 0 ? '<button type="button" class="klods-button klods-button--ghost klods-button--danger" data-action="reset">Start again from step 1</button>' : ""}
     </div>`;
 }
 
@@ -424,7 +428,9 @@ function stepRow(index) {
     </li>`;
 }
 
-// A repeat is shown once, with a numbered button to tick for each time round
+// A repeat is shown once, with a numbered button to tick for each time round.
+// They count up, like a row counter: ticking one ticks those before it, and
+// unticking one unticks those after it.
 function repeatBlock({ repeat, total, rounds }) {
   const roundDone = rounds.map((round) => round.every(isDone));
   const current = rounds.findIndex((round) => round.includes(project.at));
@@ -432,7 +438,7 @@ function repeatBlock({ repeat, total, rounds }) {
   const open = current >= 0 ? current : Math.max(0, roundDone.indexOf(false));
   const chips = rounds.map(
     (round, i) => `
-      <button type="button" class="round${i === current ? " is-current" : ""}" data-action="tick-round" data-indexes="${round.join(",")}"
+      <button type="button" class="round${i === current ? " is-current" : ""}" data-action="tick-round" data-indexes="${(roundDone[i] ? rounds.slice(i) : rounds.slice(0, i + 1)).flat().join(",")}" data-done="${!roundDone[i]}"
         data-key="round-${round[0]}" aria-pressed="${roundDone[i]}" aria-label="${say(repeat)} ${i + 1} done">${i + 1}</button>`
   );
   return `
@@ -478,9 +484,9 @@ function stepHelp(step) {
   const text = step.lines.join(" ");
   return Object.entries(project.pattern.abbreviations || {}).filter(([short]) => {
     if (EVERYDAY.has(short.toLowerCase())) return false;
-    // k also covers k2, for "knit 2"
+    // A stitch can come straight after a number, like 3dc, and k also covers k2, for "knit 2"
     const number = short.length === 1 ? "\\d*" : "";
-    return new RegExp(`\\b${short.replace(/[^\w\s-]/g, "\\$&")}${number}\\b`, "i").test(text);
+    return new RegExp(`(?<![A-Za-z])${short.replace(/[^\w\s-]/g, "\\$&")}${number}\\b`, "i").test(text);
   });
 }
 
@@ -511,7 +517,7 @@ function renderStep() {
   $("project-view").innerHTML = `
     <div class="step">
       ${termsSwitch(pattern)}
-      <div class="step__content" aria-live="polite">
+      <div class="step__content">
         <div class="step__where">
           <span>Step ${at + 1} of ${steps.length}${isDone(at) ? ", ticked" : ""}</span>
           <span>${formatTimeLeft(pattern.hours, done.size, steps.length)}</span>
@@ -539,7 +545,7 @@ function finishStep() {
     project.at = at + 1;
   } else {
     project.done.add(steps[at].id);
-    project.at = nextLeft(at + 1);
+    project.at = nextLeft(steps, project.done, at + 1);
   }
   save();
 }
@@ -565,15 +571,18 @@ function renderBar() {
 
   const missed =
     view === "steps" && lastTicked !== null ? steps.slice(0, lastTicked).filter((_, i) => !isDone(i)).length : 0;
+  const target = resumeAt(project);
   const next =
-    done.size >= steps.length ? "See it finished" : done.size ? `Continue from step ${resumeAt() + 1}` : "Start step 1";
+    target >= steps.length
+      ? "See it finished"
+      : `${done.size || target ? "Continue from" : "Start"} step ${target + 1}`;
   $("project-bar").innerHTML = `
-    <div role="status">${
+    ${
       missed
         ? `<div class="catch-up"><span>${missed} earlier ${missed === 1 ? "step isn’t" : "steps aren’t"} ticked</span>
             <button type="button" class="klods-button" data-action="catch-up">Tick ${missed === 1 ? "it" : "those"} too</button></div>`
         : ""
-    }</div>
+    }
     <div class="project__buttons">${button("continue", next)}</div>`;
 }
 
@@ -597,16 +606,42 @@ function renderProject() {
 // ---------------------------------------------------------------------------
 // Drawing, and responding
 
+const RETRY = '<button type="button" class="klods-button" data-action="retry">Try again</button>';
+
+function renderError() {
+  $("error-view").innerHTML = `
+    <h1>${patterns.length ? "This pattern couldn’t be loaded" : "The patterns couldn’t be loaded"}</h1>
+    <p>Check your connection, then try again. Your ticks are safe on this device.</p>
+    <p>${RETRY}</p>`;
+}
+
+// Tell screen readers what changed. They only read out changes to an element
+// that was already on the page, so this one stays while the screens are redrawn.
+function announce() {
+  const parts = {
+    patterns: "#patterns-view .patterns__count p",
+    error: "#error-view h1",
+    steps: ".catch-up span",
+    step: ".step__where span:first-child, .step__name, .step__lines p, .step__count, .step__done-title",
+  }[view];
+  const text = parts ? [...document.querySelectorAll(parts)].map((part) => part.textContent).join(". ") : "";
+  if ($("announcer").textContent !== text) $("announcer").textContent = text;
+}
+
 // Draw the view again, keeping the keyboard where it was
 function render() {
   const key = document.activeElement?.dataset?.key;
   if (view === "home") renderHome();
   else if (view === "patterns") renderPatterns();
+  else if (view === "error") renderError();
   else renderProject();
+  announce();
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
 
 const ACTIONS = {
+  // A reload also fetches anything else that failed, like the YAML reader
+  retry: () => location.reload(),
   filter({ filter, value }) {
     filters[filter] = value;
     history.replaceState(null, "", patternsUrl());
@@ -634,9 +669,8 @@ const ACTIONS = {
     save();
     go(projectUrl(project, "step"));
   },
-  "tick-round"({ indexes }) {
-    const round = indexes.split(",").map(Number);
-    setTicks(round, !round.every(isDone));
+  "tick-round"({ indexes, done }) {
+    setTicks(indexes.split(",").map(Number), done === "true");
     render();
   },
   "catch-up"() {
@@ -644,7 +678,7 @@ const ACTIONS = {
     render();
   },
   continue() {
-    project.at = resumeAt();
+    project.at = resumeAt(project);
     go(projectUrl(project, "step"));
   },
   "all-steps": () => go(projectUrl(project, "steps")),
@@ -710,19 +744,32 @@ function stepWithArrows(event) {
 
 // Keep the screen on while following a step, if asked to
 let wakeLock = null;
+let askingForWakeLock = false;
+
+function wantsWakeLock() {
+  return settings.awake && view === "step" && document.visibilityState === "visible";
+}
 
 async function updateWakeLock() {
-  const wanted = settings.awake && view === "step" && document.visibilityState === "visible";
-  if (!wanted) {
+  if (!wantsWakeLock()) {
     wakeLock?.release();
     wakeLock = null;
-  } else if (!wakeLock || wakeLock.released) {
-    try {
-      wakeLock = await navigator.wakeLock?.request("screen");
-    } catch (error) {
-      // Phones refuse this when the battery is low
-      console.warn("Couldn't keep the screen on:", error);
-    }
+    return;
+  }
+  // Only ever hold one
+  if (askingForWakeLock || (wakeLock && !wakeLock.released)) return;
+
+  askingForWakeLock = true;
+  try {
+    const lock = await navigator.wakeLock?.request("screen");
+    // It might not be wanted any more by the time we get it
+    if (wantsWakeLock()) wakeLock = lock;
+    else lock?.release();
+  } catch (error) {
+    // Phones refuse this when the battery is low
+    console.warn("Couldn't keep the screen on:", error);
+  } finally {
+    askingForWakeLock = false;
   }
 }
 
@@ -748,18 +795,26 @@ function go(url) {
 }
 
 function route() {
+  $("photo-dialog").close();
+  const wasInProject = view in VIEW_PATHS;
   const [path, search] = location.hash.replace(/^#\/?/, "").split("?");
   const query = new URLSearchParams(search);
   const [slug, tab] = path.split("/");
   const entry = patterns.find((p) => p.slug === slug);
 
-  if (slug === "patterns") {
+  if (failed.has(slug) || (!patterns.length && failed.size)) {
+    // Keep the URL, so trying again opens what was asked for
+    view = "error";
+  } else if (slug === "patterns") {
     view = "patterns";
     filters = { craft: query.get("craft") || "", level: query.get("level") || "", time: query.get("time") || "" };
   } else if (entry) {
     const sizeIndex = Number(query.get("size")) || 0;
-    // Keep an open project as it is, so the step it's on isn't lost
-    if (project?.slug !== slug || project.sizeIndex !== sizeIndex) project = openProject(entry, sizeIndex);
+    // Between a pattern's own views, keep the step it's on. Coming from the
+    // other screens, open what's saved, which is what their Continue buttons go by.
+    if (!wasInProject || project?.slug !== slug || project.sizeIndex !== sizeIndex) {
+      project = openProject(entry, sizeIndex);
+    }
     project.lastTicked = null;
     view = { steps: "steps", step: "step" }[tab] || "about";
     // A size the pattern doesn't have falls back to the first one, so say so
@@ -774,6 +829,7 @@ function route() {
   document.body.dataset.view = view;
   $("home-view").hidden = view !== "home";
   $("patterns-view").hidden = view !== "patterns";
+  $("error-view").hidden = view !== "error";
   $("project").hidden = !inProject;
   $("site-header").hidden = inProject;
   $("site-footer").hidden = inProject;
@@ -798,24 +854,38 @@ function route() {
   }
 }
 
+function slugOf(file) {
+  return file.replace(/\.ya?ml$/, "");
+}
+
 async function loadPattern(file) {
   try {
     const response = await fetch(`patterns/${file}`);
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    return { file, slug: file.replace(/\.ya?ml$/, ""), pattern: jsyaml.load(await response.text()) };
+    const pattern = jsyaml.load(await response.text());
+    if (!pattern?.name) throw new Error("It has no name");
+    // Make sure its steps can be read, for every size
+    (pattern.sizes?.length ? pattern.sizes : [{}]).forEach((size) => {
+      if (buildSteps(pattern, size).steps.length === 0) throw new Error("It has no steps");
+    });
+    return { file, slug: slugOf(file), pattern };
   } catch (error) {
     // Leave it out, so one broken pattern doesn't take the others with it
     console.error("Failed to load pattern:", file, error);
+    failed.add(slugOf(file));
     return null;
   }
 }
 
 async function init() {
   try {
-    const files = await (await fetch("patterns/index.json")).json();
+    const response = await fetch("patterns/index.json");
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    const files = await response.json();
     patterns = (await Promise.all(files.map(loadPattern))).filter(Boolean);
   } catch (error) {
     console.error("Failed to load the patterns:", error);
+    failed.add("index");
   }
 
   document.addEventListener("click", (event) => {
