@@ -642,7 +642,8 @@ body[data-view="home"] .site-header {
   gap: 0.625rem;
 }
 
-.photo:only-child {
+/* One left on its own row fills it */
+.photo:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 
@@ -702,13 +703,6 @@ body[data-view="home"] .site-header {
 }
 
 /* About */
-.about__cover {
-  display: block;
-  width: 100%;
-  aspect-ratio: 8 / 5;
-  object-fit: cover;
-}
-
 .about {
   display: flex;
   flex-direction: column;
