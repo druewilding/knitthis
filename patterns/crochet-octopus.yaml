@@ -7,16 +7,18 @@ craft: crochet
 terms: us
 hours: 1
 
-cardPhoto:
-  file: crochet-octopus-blue.jpg
-  alt: A fluffy pale blue crochet octopus with shiny black eyes
-
 photos:
+  - file: crochet-octopus-blue.jpg
+    alt: A fluffy pale blue crochet octopus with shiny black eyes
   - file: crochet-octopus.jpg
     alt: A fluffy yellow crochet octopus with shiny black eyes, sitting in the palm of a hand
   - file: crochet-octopus-group.jpg
     alt: Five crochet octopuses in mint, pink, blue, lilac and yellow
     caption: Try a few colours
+
+finishedPhoto:
+  file: crochet-octopus.jpg
+  alt: A fluffy yellow crochet octopus with shiny black eyes, sitting in the palm of a hand
 
 skillLevel: Easy
 

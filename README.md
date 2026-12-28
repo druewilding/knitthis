@@ -195,12 +195,12 @@ instructions:
         alt: The body after Rnd 5
 ```
 
-The cover is also the pattern's picture in the list of patterns. To show a different one there, add a `cardPhoto`:
+The cover is the pattern's picture in the list of patterns, and on the page you see when you finish. To show a different one when you finish, add a `finishedPhoto`:
 
 ```yaml
-cardPhoto:
-  file: octopus-blue.jpg
-  alt: A blue octopus
+finishedPhoto:
+  file: octopus-in-hand.jpg
+  alt: The octopus sitting in a hand
 ```
 
 ### Names, Stitch Counts and Tips

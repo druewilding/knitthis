@@ -292,7 +292,7 @@ function filterRow(key, label, options) {
 
 function patternCard(entry) {
   const { pattern } = entry;
-  const cover = pattern.cardPhoto ?? pattern.photos?.[0];
+  const cover = pattern.photos?.[0];
   const started = startedProjects(entry).map((p) => {
     const size = p.sizes.length > 1 ? `${escapeHtml(p.size.name)}: ` : "";
     const finished = p.done.size >= p.steps.length;
@@ -357,7 +357,6 @@ function materialText(material) {
 
 function renderAbout() {
   const { file, pattern, sizes, sizeIndex, done } = project;
-  const [cover, ...photos] = pattern.photos || [];
   const kit = loadKit(file);
   const section = (title, body) => `<section><h2>${title}</h2>${body}</section>`;
 
@@ -386,9 +385,8 @@ function renderAbout() {
   );
 
   $("project-view").innerHTML = `
-    ${cover ? `<img class="about__cover" src="${photoUrl(cover)}" alt="${escapeHtml(cover.alt)}" />` : ""}
     <div class="about">
-      ${gallery(photos)}
+      ${gallery(pattern.photos)}
       <div class="about__intro">
         <div class="facts">${craftTag(pattern)}<strong>${escapeHtml(pattern.skillLevel)}</strong>${timeTag(pattern)}</div>
         <p>${escapeHtml(pattern.description)}</p>
@@ -490,11 +488,11 @@ function stepHelp(step) {
 
 function renderFinished() {
   const { pattern, steps } = project;
-  const cover = pattern.photos?.[0];
+  const photo = pattern.finishedPhoto ?? pattern.photos?.[0];
   return `
     <div class="step">
       <div class="step__content">
-        ${cover ? `<img class="step__finished" src="${photoUrl(cover)}" alt="${escapeHtml(cover.alt)}" />` : ""}
+        ${photo ? `<img class="step__finished" src="${photoUrl(photo)}" alt="${escapeHtml(photo.alt)}" />` : ""}
         <h2 class="step__done-title">You made it: ${escapeHtml(pattern.name)}!</h2>
         <p>All ${steps.length} steps are ticked.</p>
       </div>
