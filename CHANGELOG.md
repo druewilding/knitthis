@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/druewilding/knitthis/compare/v1.3.0...v1.3.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* Give the dishcloth proper garter borders and a square shape ([#19](https://github.com/druewilding/knitthis/issues/19)) ([dccbbc8](https://github.com/druewilding/knitthis/commit/dccbbc8224d6b58a6b4239088370ddaa5002fa8a))
+
 ## [1.3.0](https://github.com/druewilding/knitthis/compare/v1.2.0...v1.3.0) (2026-12-28)
 
 
