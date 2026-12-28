@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/druewilding/knitthis/compare/v1.1.0...v1.2.0) (2026-12-26)
+
+
+### Features
+
+* Redesign KnitThis, with a front page, tickable steps, UK/US terms and photos ([#13](https://github.com/druewilding/knitthis/issues/13)) ([21d3edc](https://github.com/druewilding/knitthis/commit/21d3edc70f5a01df9bbf193fab0b94546f5ded79))
+
 ## [1.1.0](https://github.com/druewilding/knitthis/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 
