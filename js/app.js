@@ -292,7 +292,7 @@ function filterRow(key, label, options) {
 
 function patternCard(entry) {
   const { pattern } = entry;
-  const cover = pattern.photos?.[0];
+  const cover = pattern.cardPhoto ?? pattern.photos?.[0];
   const started = startedProjects(entry).map((p) => {
     const size = p.sizes.length > 1 ? `${escapeHtml(p.size.name)}: ` : "";
     const finished = p.done.size >= p.steps.length;

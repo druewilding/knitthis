@@ -195,6 +195,14 @@ instructions:
         alt: The body after Rnd 5
 ```
 
+The cover is also the pattern's picture in the list of patterns. To show a different one there, add a `cardPhoto`:
+
+```yaml
+cardPhoto:
+  file: octopus-blue.jpg
+  alt: A blue octopus
+```
+
 ### Names, Stitch Counts and Tips
 
 These parts of an instruction get their own place on the screen:
