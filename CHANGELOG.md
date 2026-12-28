@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/druewilding/knitthis/compare/v1.2.0...v1.3.0) (2026-12-28)
+
+
+### Features
+
+* Simplify the crochet octopus and add photos to every step ([#15](https://github.com/druewilding/knitthis/issues/15)) ([b1986ba](https://github.com/druewilding/knitthis/commit/b1986ba348d2365cadc3a4ae5f1faa81369b7140))
+
 ## [1.2.0](https://github.com/druewilding/knitthis/compare/v1.1.0...v1.2.0) (2026-12-26)
 
 
