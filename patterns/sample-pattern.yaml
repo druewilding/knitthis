@@ -32,13 +32,13 @@ abbreviations:
 sizes:
   - name: Small (8")
     stitches: 34
-    borderRepeats: 3
+    bodyRepeats: 13
   - name: Medium (10")
     stitches: 42
-    borderRepeats: 4
+    bodyRepeats: 18
   - name: Large (12")
     stitches: 50
-    borderRepeats: 5
+    bodyRepeats: 23
 
 sections:
   - name: Cast On
@@ -47,24 +47,24 @@ sections:
 
   - name: Border
     instructions:
-      - repeat: "{borderRepeats}"
+      - repeat: 5
         steps:
           - "Row 1: Knit all stitches"
-          - "Row 2: Knit 3, purl to last 3 sts, knit 3"
+          - "Row 2: Knit all stitches"
 
   - name: Body
     instructions:
-      - repeat: 20
+      - repeat: "{bodyRepeats}"
         steps:
           - "Row 1 (RS): Knit all stitches"
-          - "Row 2 (WS): Knit 3, purl to last 3 sts, knit 3"
+          - "Row 2 (WS): Knit 5, purl to last 5 sts, knit 5"
 
   - name: Border (Top)
     instructions:
-      - repeat: "{borderRepeats}"
+      - repeat: 5
         steps:
           - "Row 1: Knit all stitches"
-          - "Row 2: Knit 3, purl to last 3 sts, knit 3"
+          - "Row 2: Knit all stitches"
 
   - name: Bind Off
     instructions:

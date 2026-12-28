@@ -112,7 +112,7 @@ sections:
       - repeat: "{repeats}"
         steps:
           - "Row 1: Knit all stitches"
-          - "Row 2: Knit 3, purl to last 3, knit 3"
+          - "Row 2: Knit all stitches"
 
   - name: Bind Off
     instructions:
