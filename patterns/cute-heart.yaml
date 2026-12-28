@@ -1,14 +1,18 @@
 name: Cute Heart
 description: An easy to make crochet heart. Can be made in any size and colour.
-notes: The heart is worked in the round from the middle out.
+notes: The heart is worked in the round from the middle out. Both sides are the same, so mark the bottom stitch to help you keep your place.
 
 craft: crochet
 terms: us
 hours: 0.5
 
 photos:
-  - file: cute-heart.svg
-    alt: Drawing of a red crochet heart
+  - file: cute-heart.jpg
+    alt: A purple crochet heart
+
+finishedPhoto:
+  file: cute-heart-finished.jpg
+  alt: The purple crochet heart resting on the palm of a hand
 
 skillLevel: Easy
 
@@ -23,6 +27,7 @@ techniques:
 materials:
   - Any type of yarn
   - Any crochet hook
+  - Stitch marker
 
 abbreviations:
   ch: chain
@@ -31,6 +36,7 @@ abbreviations:
   tr: treble crochet
   sts: stitches
   slst: slip stitch
+  rnd: round
 
 sizes:
   - name: All sizes
@@ -38,9 +44,36 @@ sizes:
 sections:
   - name: Heart
     instructions:
-      - Start with a magic ring
-      - "**Row 1**|ch 3|3 tr into ring|4 dc into ring|1 tr into ring|4 dc into ring|3 tr into ring|ch 3|slst into ring"
-      - Tighten the magic ring
-      - "**Row 2**|2 sc on chain|3 dc into each of the next 3 sts|dc into each of the next 3 sts|2 dc into next stitch|dc into next stitch|2 dc into next stitch|dc into each of the next 3 sts|3 dc into each of the next 3 sts|2 sc on chain"
-      - "**Row 3**|sc into each of the next 2 sts|2 dc into each of the next 8 sts|dc into each of the next 6 sts|2 dc into the next stitch|dc into each of the next 6 sts|2 dc into each of the next 8 sts|sc into each of the next 2 sts"
-      - Fasten off, leaving a long tail for hanging or sewing to a garment
+      - text: Start with a magic ring
+        photos:
+          - file: cute-heart-magic-ring.jpg
+            alt: A loop of purple yarn with its first stitch on the crochet hook
+            caption: The magic ring
+      - text: "**Rnd 1**|ch 3|3 tr into ring|4 dc into ring|1 tr into ring, and mark it as the bottom stitch|4 dc into ring|3 tr into ring|ch 3|slst into ring **[15 sts, plus the chains]**"
+        photos:
+          - file: cute-heart-rnd-1.jpg
+            alt: Purple stitches worked around an open ring, with a green stitch marker in the bottom one
+            caption: Rnd 1, with the ring still open
+      - text: Tighten the magic ring
+        photos:
+          - file: cute-heart-ring-tightening.jpg
+            alt: The ring partly pulled in, bringing the two ends of the round closer together
+            caption: Pulling the ring in
+          - file: cute-heart-ring-closed.jpg
+            alt: The ring fully closed, making a small purple heart with a stitch marker at its point
+            caption: The ring pulled tight
+      - text: "**Rnd 2**|2 sc on chain|3 dc into each of the next 3 sts|dc into each of the next 3 sts|2 dc into next stitch|dc into the marked stitch, and move the marker up|2 dc into next stitch|dc into each of the next 3 sts|3 dc into each of the next 3 sts|2 sc on chain **[33 sts]**"
+        photos:
+          - file: cute-heart-rnd-2.jpg
+            alt: The purple heart, now two rounds big, with a stitch marker at its point
+            caption: Rnd 2 finished
+      - text: "**Rnd 3**|sc into each of the next 2 sts|2 dc into each of the next 8 sts|dc into each of the next 6 sts|2 dc into the marked stitch|dc into each of the next 6 sts|2 dc into each of the next 8 sts|sc into each of the next 2 sts **[50 sts]**"
+        photos:
+          - file: cute-heart-rnd-3.jpg
+            alt: The purple heart, now three rounds big, with the hook still in the last stitch at the top
+            caption: Rnd 3 finished
+      - text: Fasten off, leaving a long tail for hanging or sewing to a garment
+        photos:
+          - file: cute-heart-fastened-off.jpg
+            alt: The finished purple heart, with two yarn tails coming from the dip at the top and knotted together
+            caption: Fastened off, with the tails knotted for hanging
