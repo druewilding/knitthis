@@ -28,7 +28,7 @@ materials:
   - 7 mm crochet hook
   - Safety eyes, or yarn to embroider the eyes
   - Toy stuffing
-  - Stitch markers
+  - Stitch marker
   - Yarn needle
   - Scissors
 
@@ -48,17 +48,11 @@ sizes:
 sections:
   - name: Body
     instructions:
-      - "**Rnd 1**|Make a magic ring|ch 1 (doesn't count as a st)|8 sc into the ring **[8 sts]**"
+      - "**Rnd 1**|Make a magic ring|8 sc into the ring **[8 sts]**"
       - Pull the ring tight and carry straight on into Rnd 2
       - "**Rnd 2**|2 sc in each st around **[16 sts]**"
       - "**Rnd 3**|sc in each st around **[16 sts]**"
-      - Mark the eye positions along the top of Rnd 3, 2–3 sts apart, with 2 extra markers
       - "**Rnd 4**|sc in each st around **[16 sts]**"
-      - text: Fit the safety eyes, or embroider the eyes, between Rnds 3 and 4 at the markers. Secure them on the inside and take out the eye markers
-        photos:
-          - file: crochet-octopus-eyes.jpg
-            alt: Close-up of the blue octopus's face, with the two safety eyes set wide apart
-            caption: The eyes in place
       - text: "**Rnd 5**|sc2tog 8 times **[8 sts]** -- *Tip: use invisible decreases for a neater finish*"
         photos:
           - file: crochet-octopus-decrease.svg
@@ -67,6 +61,11 @@ sections:
           - file: crochet-octopus-rnd-5.svg
             alt: Drawing of the body with a small opening edged by eight stitches
             caption: Rnd 5 finished
+      - text: Fit the safety eyes, or embroider the eyes, between Rnds 3 and 4, 2–3 sts apart. Secure them on the inside
+        photos:
+          - file: crochet-octopus-eyes.jpg
+            alt: Close-up of the blue octopus's face, with the two safety eyes set wide apart
+            caption: The eyes in place
 
   - name: Tentacles
     instructions:
