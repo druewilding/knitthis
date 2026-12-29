@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/druewilding/knitthis/compare/v1.3.1...v1.3.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* Follow the latest klods-css 2.x ([#21](https://github.com/druewilding/knitthis/issues/21)) ([8120bee](https://github.com/druewilding/knitthis/commit/8120beea8f0927ea7ad20e5559ee943b234e90ab))
+
 ## [1.3.1](https://github.com/druewilding/knitthis/compare/v1.3.0...v1.3.1) (2026-12-28)
 
 
